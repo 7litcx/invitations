@@ -742,17 +742,30 @@ async function generateUniqueInvitationId() {
 
 // دالة جلب الدعوة السحابية والمحلية لصفحة التذكرة
 async function fetchInvitationById(id) {
-  if (!id) return null;
+  const cleanId = String(id || '').trim();
+  if (!cleanId) return null;
 
   // 1. فحص سحابي في Supabase أولاً لجلب أدق وأحدث بيانات
   const sb = getSupabase();
   if (sb) {
     try {
-      const { data, error } = await sb
+      let { data, error } = await sb
         .from('invitations')
         .select('*')
-        .eq('id', id)
+        .eq('id', cleanId)
         .maybeSingle();
+
+      // محاولة مطابقة مرنة غير حساسة لحالة الأحرف إن لم يجد المطابقة الحرفية
+      if (!error && !data) {
+        const resIlike = await sb
+          .from('invitations')
+          .select('*')
+          .ilike('id', cleanId)
+          .maybeSingle();
+        if (!resIlike.error && resIlike.data) {
+          data = resIlike.data;
+        }
+      }
 
       if (!error && data) {
         const inv = {
@@ -785,8 +798,9 @@ async function fetchInvitationById(id) {
     }
   }
 
-  // 2. فحص محلي كاحتياطي في حال عدم توفر اتصال بالإنترنت
-  let inv = getInvitation(id);
+  // 2. فحص محلي كاحتياطي في حال عدم توفر اتصال بالإنترنت أو عدم وجودها بالسحابة
+  const allLocal = getInvitations();
+  const inv = allLocal.find(i => i.id === cleanId || String(i.id || '').toLowerCase() === cleanId.toLowerCase());
   if (inv) return inv;
 
   return null;

@@ -111,13 +111,17 @@ function renderTicket(invitation) {
 
 /**
  * توليد الباركود QR بدقة وموثوقية عالية داخل المربع المخصص بالقالب
+ * يضمّن الرابط الكامل للتذكرة بحيث يفتح الدعوة مباشرة عند مسحه بكاميرا الجوال أو الماسح
  */
 function generateTicketQR(invitation) {
   const container = document.getElementById('ticket-qrcode-container');
   if (!container) return;
   container.innerHTML = '';
 
-  const qrPayload = invitation.id;
+  const baseTicketUrl = window.location.protocol.startsWith('http')
+    ? `${window.location.origin}${window.location.pathname}`
+    : 'https://invitations.soulmediaa.com/ticket.html';
+  const qrPayload = `${baseTicketUrl}?id=${encodeURIComponent(invitation.id)}`;
   let qrGenerated = false;
 
   // المحاولة 1: عبر مكتبة QRCode.js
@@ -125,11 +129,11 @@ function generateTicketQR(invitation) {
     try {
       new QRCode(container, {
         text: qrPayload,
-        width: 240,
-        height: 240,
+        width: 256,
+        height: 256,
         colorDark: "#000000",
         colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
+        correctLevel: QRCode.CorrectLevel.L
       });
       qrGenerated = true;
     } catch (e) {
@@ -140,7 +144,7 @@ function generateTicketQR(invitation) {
   // المحاولة 2 (احتياطي دائم): صورة سريعة
   if (!qrGenerated || container.children.length === 0) {
     const qrImg = document.createElement('img');
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=000000&bgcolor=ffffff&ecc=M&data=${encodeURIComponent(qrPayload)}`;
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=256x256&color=000000&bgcolor=ffffff&ecc=L&data=${encodeURIComponent(qrPayload)}`;
     qrImg.alt = `QR-${invitation.id}`;
     qrImg.className = 'w-full h-full object-contain';
     container.appendChild(qrImg);
@@ -333,7 +337,7 @@ async function renderNativeCanvasTicket(invitation) {
   const qrCanvas = qrContainer?.querySelector('canvas');
   const qrImg = qrContainer?.querySelector('img');
 
-  const qrBoxSize = 194;
+  const qrBoxSize = 202;
   const qrBoxX = (W - qrBoxSize) / 2;
   const qrBoxY = (H * 0.873) - (qrBoxSize / 2);
 
@@ -346,7 +350,7 @@ async function renderNativeCanvasTicket(invitation) {
   ctx.fill();
   ctx.restore();
 
-  const pad = 8;
+  const pad = 10;
   if (qrCanvas) {
     ctx.drawImage(qrCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxSize - (pad * 2), qrBoxSize - (pad * 2));
   } else if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {

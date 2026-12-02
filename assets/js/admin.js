@@ -597,8 +597,8 @@ function setupBarcodeScanner() {
 // استخراج معرف الدعوة من رابط URL أو كود خام
 function extractTicketId(scannedText) {
   if (!scannedText) return '';
-  const trimmed = scannedText.trim();
-  
+  const trimmed = String(scannedText).trim();
+
   // إذا كان الرابط كاملاً مثلاً https://site.com/ticket.html?id=INV-000001
   if (trimmed.includes('id=')) {
     try {
@@ -606,12 +606,18 @@ function extractTicketId(scannedText) {
       const id = parsedUrl.searchParams.get('id');
       if (id) return id.trim();
     } catch {
-      const match = trimmed.match(/[?&]id=([A-Za-z0-9_-]+)/);
-      if (match && match[1]) return match[1];
+      const match = trimmed.match(/[?&]id=([A-Za-z0-9_-]+)/i);
+      if (match && match[1]) return match[1].trim();
     }
   }
 
-  // كود التذكرة المباشر مثلاً INV-000001
+  // استخراج نمط INV-XXXXXX إن وجد ضمن أي نص ممسوح
+  const invMatch = trimmed.match(/\b(INV-[A-Za-z0-9_-]+)\b/i);
+  if (invMatch && invMatch[1]) {
+    return invMatch[1].toUpperCase();
+  }
+
+  // كود التذكرة المباشر
   return trimmed;
 }
 
