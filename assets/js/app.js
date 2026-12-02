@@ -659,14 +659,42 @@ function initCreatePreviewQR() {
   qrBox.innerHTML = '';
   if (typeof QRCode !== 'undefined') {
     try {
-      new QRCode(qrBox, {
-        text: 'INV-PREVIEW',
-        width: 120,
-        height: 120,
-        colorDark: '#4a262b',
+      const tempDiv = document.createElement('div');
+      const qr = new QRCode(tempDiv, {
+        text: 'https://invitations.soulmediaa.com/ticket.html?id=INV-PREVIEW',
+        width: 160,
+        height: 160,
+        colorDark: '#000000',
         colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.M
+        correctLevel: QRCode.CorrectLevel.L
       });
+      const model = qr && qr._oQRCode;
+      if (model && typeof model.getModuleCount === 'function') {
+        const count = model.getModuleCount();
+        const quiet = 4;
+        const mPx = 6;
+        const size = (count + quiet * 2) * mPx;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < count; r++) {
+          for (let col = 0; col < count; col++) {
+            if (model.isDark(r, col)) {
+              ctx.fillRect((col + quiet) * mPx, (r + quiet) * mPx, mPx, mPx);
+            }
+          }
+        }
+        const img = document.createElement('img');
+        img.src = c.toDataURL('image/png');
+        img.alt = 'QR Preview';
+        img.className = 'w-full h-full object-contain block';
+        qrBox.appendChild(img);
+        return;
+      }
     } catch {}
   }
 }

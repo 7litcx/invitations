@@ -109,6 +109,60 @@ function renderTicket(invitation) {
   }
 }
 
+let _lastCrispQRCanvas = null;
+
+/**
+ * بناء Canvas باركود نقي بمربعات صحيحة وهامش أبيض قياسي (4 مربعات) لضمان القراءة الفورية من كاميرا الجوال
+ */
+function buildCrispQRCanvas(qrPayload, modulePx = 10, quietModules = 4) {
+  if (typeof QRCode === 'undefined') return null;
+
+  const tempDiv = document.createElement('div');
+  const qr = new QRCode(tempDiv, {
+    text: qrPayload,
+    width: 256,
+    height: 256,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.L
+  });
+
+  const model = qr && qr._oQRCode;
+  if (!model || typeof model.getModuleCount !== 'function') {
+    return null;
+  }
+
+  const count = model.getModuleCount();
+  const totalModules = count + quietModules * 2;
+  const size = totalModules * modulePx;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  // خلفية بيضاء نقية تضمن منطقة الهدوء (Quiet Zone) حول الباركود بالكامل
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = '#000000';
+  for (let row = 0; row < count; row++) {
+    for (let col = 0; col < count; col++) {
+      if (model.isDark(row, col)) {
+        ctx.fillRect(
+          (col + quietModules) * modulePx,
+          (row + quietModules) * modulePx,
+          modulePx,
+          modulePx
+        );
+      }
+    }
+  }
+
+  return canvas;
+}
+
 /**
  * توليد الباركود QR بدقة وموثوقية عالية داخل المربع المخصص بالقالب
  * يضمّن الرابط الكامل للتذكرة بحيث يفتح الدعوة مباشرة عند مسحه بكاميرا الجوال أو الماسح
@@ -122,33 +176,28 @@ function generateTicketQR(invitation) {
     ? `${window.location.origin}${window.location.pathname}`
     : 'https://invitations.soulmediaa.com/ticket.html';
   const qrPayload = `${baseTicketUrl}?id=${encodeURIComponent(invitation.id)}`;
-  let qrGenerated = false;
 
-  // المحاولة 1: عبر مكتبة QRCode.js
-  if (typeof QRCode !== 'undefined') {
-    try {
-      new QRCode(container, {
-        text: qrPayload,
-        width: 256,
-        height: 256,
-        colorDark: "#000000",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.L
-      });
-      qrGenerated = true;
-    } catch (e) {
-      console.warn('QRCode lib error, falling back:', e);
+  try {
+    const crispCanvas = buildCrispQRCanvas(qrPayload, 10, 4);
+    if (crispCanvas) {
+      _lastCrispQRCanvas = crispCanvas;
+      const qrImg = document.createElement('img');
+      qrImg.src = crispCanvas.toDataURL('image/png');
+      qrImg.alt = `QR-${invitation.id}`;
+      qrImg.className = 'w-full h-full object-contain block';
+      container.appendChild(qrImg);
+      return;
     }
+  } catch (e) {
+    console.warn('Crisp QR canvas error, falling back:', e);
   }
 
-  // المحاولة 2 (احتياطي دائم): صورة سريعة
-  if (!qrGenerated || container.children.length === 0) {
-    const qrImg = document.createElement('img');
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=256x256&color=000000&bgcolor=ffffff&ecc=L&data=${encodeURIComponent(qrPayload)}`;
-    qrImg.alt = `QR-${invitation.id}`;
-    qrImg.className = 'w-full h-full object-contain';
-    container.appendChild(qrImg);
-  }
+  // احتياطي دائم بصورة QR عالية التباين مع هامش أبيض قياسي
+  const qrImg = document.createElement('img');
+  qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=16&color=000000&bgcolor=ffffff&ecc=L&data=${encodeURIComponent(qrPayload)}`;
+  qrImg.alt = `QR-${invitation.id}`;
+  qrImg.className = 'w-full h-full object-contain block';
+  container.appendChild(qrImg);
 }
 
 function setupTicketActions(invitation) {
@@ -196,8 +245,15 @@ async function saveTicketAsImage(invitation) {
 
     let canvas = null;
 
-    // المحاولة 1: عبر مكتبة html2canvas بدقة فائقة 3x
-    if (typeof html2canvas !== 'undefined') {
+    // المحاولة 1: رسم مباشر بدقة فائقة (1152x2048) لضمان توسيط الخط العربي ونقاء الباركود
+    try {
+      canvas = await renderNativeCanvasTicket(invitation);
+    } catch (e) {
+      console.warn('Native canvas error, falling back to html2canvas:', e);
+    }
+
+    // المحاولة 2 (احتياطي): عبر مكتبة html2canvas
+    if (!canvas && typeof html2canvas !== 'undefined') {
       try {
         canvas = await html2canvas(visualCard, {
           scale: 3,
@@ -215,13 +271,8 @@ async function saveTicketAsImage(invitation) {
           }
         });
       } catch (e) {
-        console.warn('html2canvas error, switching to native canvas:', e);
+        console.warn('html2canvas fallback error:', e);
       }
-    }
-
-    // المحاولة 2 (احتياطي دائم): رسم مباشر على HTML5 Canvas عالي الدقة
-    if (!canvas) {
-      canvas = await renderNativeCanvasTicket(invitation);
     }
 
     if (!canvas) {
@@ -321,7 +372,7 @@ async function renderNativeCanvasTicket(invitation) {
   ctx.drawImage(bgImg, 0, 0, W, H);
   ctx.restore();
 
-  // اسم المدعو داخل المستطيل المخصص
+  // اسم المدعو داخل المستطيل المخصص - توسيط عمودي دقيق
   ctx.save();
   const guestText = invitation.guestName || '';
   const fontSize = guestText.length > 26 ? 34 : 42;
@@ -329,58 +380,67 @@ async function renderNativeCanvasTicket(invitation) {
   ctx.fillStyle = '#7e444b';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(guestText, W / 2, H * 0.360, W * 0.64);
+  ctx.fillText(guestText, W / 2, H * 0.356, W * 0.64);
   ctx.restore();
 
-  // الباركود في المربع السفلي المخصص
+  // الباركود في المربع السفلي المخصص مع هامش أبيض قياسي وحواف حادة
   const qrContainer = document.getElementById('ticket-qrcode-container');
-  const qrCanvas = qrContainer?.querySelector('canvas');
   const qrImg = qrContainer?.querySelector('img');
 
-  const qrBoxSize = 202;
+  const qrBoxSize = 248;
   const qrBoxX = (W - qrBoxSize) / 2;
-  const qrBoxY = (H * 0.873) - (qrBoxSize / 2);
+  const qrBoxY = (H * 0.868) - (qrBoxSize / 2);
 
   ctx.save();
   ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = 'rgba(126, 68, 75, 0.2)';
-  ctx.shadowBlur = 14;
+  ctx.shadowColor = 'rgba(126, 68, 75, 0.16)';
+  ctx.shadowBlur = 16;
   ctx.shadowOffsetY = 4;
-  drawRoundedRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 14);
+  drawRoundedRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 20);
   ctx.fill();
   ctx.restore();
 
-  const pad = 10;
-  if (qrCanvas) {
-    ctx.drawImage(qrCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxSize - (pad * 2), qrBoxSize - (pad * 2));
+  ctx.save();
+  ctx.strokeStyle = 'rgba(142, 84, 91, 0.35)';
+  ctx.lineWidth = 3;
+  drawRoundedRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 20);
+  ctx.stroke();
+  ctx.restore();
+
+  const pad = 6;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (_lastCrispQRCanvas) {
+    ctx.drawImage(_lastCrispQRCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxSize - (pad * 2), qrBoxSize - (pad * 2));
   } else if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
     ctx.drawImage(qrImg, qrBoxX + pad, qrBoxY + pad, qrBoxSize - (pad * 2), qrBoxSize - (pad * 2));
   }
+  ctx.restore();
 
-  // شارة عدد الأشخاص أسفل الزخرفة
+  // شارة عدد الأشخاص أسفل الزخرفة بتوسيط متوازن بعيد عن الزهور
   const peopleCount = Math.max(1, parseInt(invitation.peopleCount, 10) || 1);
   const peopleText = `عدد الأشخاص: ${peopleCount}`;
   ctx.save();
-  ctx.font = '800 24px "Cairo", sans-serif';
+  ctx.font = '800 22px "Cairo", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const textMetrics = ctx.measureText(peopleText);
-  const pillW = textMetrics.width + 44;
-  const pillH = 40;
+  const pillW = Math.min(230, textMetrics.width + 36);
+  const pillH = 38;
   const pillX = (W - pillW) / 2;
-  const pillY = (H * 0.967) - (pillH / 2);
+  const pillY = (H * 0.962) - (pillH / 2);
 
-  ctx.fillStyle = 'rgba(255, 250, 246, 0.94)';
-  drawRoundedRect(pillX, pillY, pillW, pillH, 20);
+  ctx.fillStyle = 'rgba(255, 250, 246, 0.96)';
+  drawRoundedRect(pillX, pillY, pillW, pillH, 19);
   ctx.fill();
 
   ctx.strokeStyle = 'rgba(142, 84, 91, 0.35)';
   ctx.lineWidth = 2;
-  drawRoundedRect(pillX, pillY, pillW, pillH, 20);
+  drawRoundedRect(pillX, pillY, pillW, pillH, 19);
   ctx.stroke();
 
   ctx.fillStyle = '#7e444b';
-  ctx.fillText(peopleText, W / 2, H * 0.967);
+  ctx.fillText(peopleText, W / 2, H * 0.962);
   ctx.restore();
 
   return canvas;
