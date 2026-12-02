@@ -51,12 +51,6 @@ function updateAuthUI() {
       }
     }
 
-    // التعبئة التلقائية لاسم الخريج في نموذج إنشاء الدعوة
-    const gradNameInput = document.getElementById('field-create-grad-name');
-    if (gradNameInput && currentUser.name) {
-      gradNameInput.value = currentUser.name;
-    }
-
     renderEventStatistics();
     renderInvitationsTable();
     renderTransferStats();
@@ -243,13 +237,10 @@ function setupNavigation() {
       if (typeof applyUserOccasionToCreateForm === 'function') {
         applyUserOccasionToCreateForm();
       } else {
-        const curUser = getCurrentUser();
-        const gradInput = document.getElementById('field-create-grad-name');
-        if (gradInput && curUser && curUser.name) {
-          gradInput.value = curUser.name;
-        }
         updateCreateFormQuotaState();
       }
+      if (typeof initCreatePreviewQR === 'function') initCreatePreviewQR();
+      if (typeof updateCreateTemplatePreview === 'function') updateCreateTemplatePreview();
     } else if (target === 'transfer') {
       navTransfer?.classList.add('active');
       mobileTransfer?.classList.add('active');
@@ -540,9 +531,9 @@ function setupEditForm() {
     e.preventDefault();
     const id = document.getElementById('edit-inv-id').value;
     const guestName = document.getElementById('edit-field-guest').value.trim();
-    const phone = document.getElementById('edit-field-phone').value.trim();
+    const phone = document.getElementById('edit-field-phone').value.trim() || '-';
     const gradName = document.getElementById('edit-field-grad-name').value.trim();
-    const peopleCount = parseInt(document.getElementById('edit-field-people-count').value, 10) || 1;
+    const peopleCount = Math.max(1, parseInt(document.getElementById('edit-field-people-count').value, 10) || 1);
     const eventType = document.getElementById('edit-field-event-type')?.value || 'graduation';
     const event = document.getElementById('edit-field-event').value.trim();
     const type = document.getElementById('edit-field-type').value;
@@ -618,178 +609,97 @@ function updateCreateFormQuotaState() {
   if (!user) return;
 
   const stats = getUserStats(user.id);
-  const typeSelect = document.getElementById('field-create-type');
   const exhaustedBanner = document.getElementById('create-quota-exhausted-banner');
-  const typeWarning = document.getElementById('create-type-quota-warning');
-  const typeWarningText = document.getElementById('create-type-quota-warning-text');
   const submitBtn = document.getElementById('btn-submit-create-invite');
 
-  if (!typeSelect || !submitBtn) return;
+  if (!submitBtn) return;
 
-  // تحديث نصوص خيارات نوع الدعوة مع إبراز الرصيد المتبقي
-  const regOption = typeSelect.querySelector('option[value="عادية"]');
-  const vipOption = typeSelect.querySelector('option[value="VIP"]');
+  const totalRemaining = stats.regularRemaining;
 
-  if (regOption) {
-    regOption.textContent = `دعوة عادية (المتبقي: ${stats.regularRemaining})`;
-    regOption.disabled = stats.regularRemaining <= 0;
-  }
-  if (vipOption) {
-    vipOption.textContent = `دعوة VIP (المتبقي: ${stats.vipRemaining})`;
-    vipOption.disabled = stats.vipRemaining <= 0;
-  }
-
-  const selectedType = typeSelect.value;
-  const isSelectedExhausted = (selectedType === 'VIP' && stats.vipRemaining <= 0) ||
-                             (selectedType === 'عادية' && stats.regularRemaining <= 0);
-
-  // إذا انتهت الكوتا بالكامل (عادية + VIP)
-  if (stats.regularRemaining <= 0 && stats.vipRemaining <= 0) {
+  if (totalRemaining <= 0) {
     exhaustedBanner?.classList.remove('hidden');
-    typeWarning?.classList.add('hidden');
     submitBtn.disabled = true;
     submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
     submitBtn.innerHTML = '<i class="fa-solid fa-ban ml-1.5"></i> <span>عذراً، استنفذت كامل رصيد الدعوات (0 متبقي)</span>';
     return;
   }
 
-  // إذا كان النوع المحدد فقط هو المستنفذ
-  if (isSelectedExhausted) {
-    exhaustedBanner?.classList.add('hidden');
-    typeWarning?.classList.remove('hidden');
-    if (typeWarningText) {
-      typeWarningText.textContent = `تنبيه: لا يوجد رصيد متبقٍ للدعوات الـ ${selectedType} (0 متبقي). يرجى اختيار نوع دعوة آخر أو التواصل مع الإدارة.`;
-    }
-    submitBtn.disabled = true;
-    submitBtn.classList.add('opacity-60', 'cursor-not-allowed');
-    submitBtn.innerHTML = `<i class="fa-solid fa-ban ml-1.5"></i> <span>رصيد الدعوات الـ ${selectedType} مستنفذ</span>`;
-    return;
-  }
-
-  // يوجد رصيد متاح
   exhaustedBanner?.classList.add('hidden');
-  typeWarning?.classList.add('hidden');
   submitBtn.disabled = false;
   submitBtn.classList.remove('opacity-60', 'cursor-not-allowed');
-  submitBtn.innerHTML = '<i class="fa-solid fa-plus-circle ml-1.5"></i> <span>إنشاء الدعوة</span>';
+  submitBtn.innerHTML = `<i class="fa-solid fa-plus-circle ml-1.5"></i> <span>إنشاء الدعوة (المتبقي: ${totalRemaining})</span>`;
 }
 
-function populateCreateEvents(selectedType = 'wedding', targetEventName = '') {
-  const select = document.getElementById('field-create-event');
-  if (!select) return;
-
-  const events = typeof getEventsList === 'function' ? getEventsList() : DEFAULT_EVENTS;
-  const filtered = events.filter(e => (e.type || (typeof detectEventType === 'function' ? detectEventType(e.name) : 'graduation')) === selectedType);
-
-  let options = [...filtered];
-
-  // إذا كانت هناك مناسبة خاصة بالمستخدم غير مدرجة في القائمة، يتم إدراجها في البداية
-  if (targetEventName && !options.some(e => e.name === targetEventName)) {
-    options.unshift({
-      name: targetEventName,
-      type: selectedType,
-      dateDisplay: 'المناسبة المحددة'
-    });
-  }
-
-  let optionsHtml = '';
-  if (options.length > 0) {
-    optionsHtml = options.map(e => {
-      const isSelected = (targetEventName && e.name === targetEventName) ? 'selected' : '';
-      return `<option value="${escapeHtml(e.name)}" ${isSelected}>${escapeHtml(e.name)}${e.dateDisplay ? ` (${e.dateDisplay})` : ''}</option>`;
-    }).join('');
-  } else {
-    const defaultName = targetEventName || (selectedType === 'wedding' ? 'حفل زفاف مبارك' : (selectedType === 'private' ? 'مناسبة خاصة واحتفال VIP' : 'حفل التخرج 2026'));
-    optionsHtml = `<option value="${defaultName}" selected>${defaultName}</option>`;
-  }
-  select.innerHTML = optionsHtml;
-  if (targetEventName) {
-    select.value = targetEventName;
-  }
-}
-
-function updateCreateHostLabel(type) {
-  const hostLabel = document.getElementById('field-create-host-label');
-  const gradInput = document.getElementById('field-create-grad-name');
-  if (!hostLabel) return;
-  if (type === 'wedding') {
-    hostLabel.textContent = 'اسم العريس / الداعي (أهل العرس)';
-    if (gradInput) gradInput.placeholder = 'مثال: الداعي / عائلة فلان';
-  } else if (type === 'private') {
-    hostLabel.textContent = 'صاحب المناسبة / الداعي';
-    if (gradInput) gradInput.placeholder = 'اسم صاحب الدعوة أو المنظم';
-  } else {
-    hostLabel.textContent = 'اسم الخريج (الداعي)';
-    if (gradInput) gradInput.placeholder = 'اسم الخريج';
-  }
-}
-
-function updateCreateVipVisibility(type) {
-  const typeWrapper = document.getElementById('field-create-type-wrapper');
-  const typeField = document.getElementById('field-create-type');
-  if (type === 'wedding' || type === 'private') {
-    typeWrapper?.classList.add('hidden');
-    if (typeField) typeField.value = 'عادية';
-  } else {
-    typeWrapper?.classList.remove('hidden');
-  }
-}
-
-// دالة المطابقة التلقائية لنوع المناسبة والمناسبة من حساب المستخدم
 function applyUserOccasionToCreateForm() {
-  const user = getCurrentUser();
-  if (!user) return;
-
-  const occasion = (typeof resolveUserOccasion === 'function')
-    ? resolveUserOccasion(user)
-    : { eventType: 'wedding', eventName: 'حفل زفاف مبارك' };
-
-  const typeSelect = document.getElementById('field-create-event-type');
-  const gradInput = document.getElementById('field-create-grad-name');
-
-  // 1. تعيين نوع المناسبة تلقائياً ليطابق حساب المستخدم
-  if (typeSelect) {
-    typeSelect.value = occasion.eventType;
-  }
-
-  // 2. تعبئة وتحديد المناسبة المطابقة لحساب المستخدم تلقائياً
-  populateCreateEvents(occasion.eventType, occasion.eventName);
-
-  // 3. تحديث المسميات وحالة حقل VIP
-  updateCreateHostLabel(occasion.eventType);
-  updateCreateVipVisibility(occasion.eventType);
-
-  // 4. تعبئة اسم الداعي من الحساب
-  if (gradInput && user.name) {
-    gradInput.value = user.name;
-  }
-
-  // 5. تحديث فحص الكوتا
   updateCreateFormQuotaState();
 }
 window.applyUserOccasionToCreateForm = applyUserOccasionToCreateForm;
 
-// 9. نموذج إنشاء دعوة جديدة
+// تحديث المعاينة الحية للقالب المعتمد أثناء الإدخال
+function updateCreateTemplatePreview() {
+  const guestInput = document.getElementById('field-create-guest');
+  const peopleInput = document.getElementById('field-create-people-count');
+  const previewGuestEl = document.getElementById('preview-guest-name');
+  const previewPeopleEl = document.getElementById('preview-people-badge');
+
+  const guestVal = guestInput ? guestInput.value.trim() : '';
+  const peopleVal = Math.max(1, parseInt(peopleInput ? peopleInput.value : '1', 10) || 1);
+
+  if (previewGuestEl) {
+    previewGuestEl.textContent = guestVal || 'اسم المدعو';
+  }
+  if (previewPeopleEl) {
+    previewPeopleEl.textContent = `عدد الأشخاص: ${peopleVal}`;
+  }
+}
+
+function initCreatePreviewQR() {
+  const qrBox = document.getElementById('preview-qrcode-box');
+  if (!qrBox) return;
+  qrBox.innerHTML = '';
+  if (typeof QRCode !== 'undefined') {
+    try {
+      new QRCode(qrBox, {
+        text: 'INV-PREVIEW',
+        width: 120,
+        height: 120,
+        colorDark: '#4a262b',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch {}
+  }
+}
+
+// 9. نموذج إنشاء دعوة جديدة (اسم المدعو + عدد الأشخاص فقط)
 function setupCreateForm() {
   const form = document.getElementById('create-invite-form');
   if (!form) return;
 
-  const typeSelect = document.getElementById('field-create-event-type');
+  const guestInput = document.getElementById('field-create-guest');
+  const peopleInput = document.getElementById('field-create-people-count');
+  const btnDec = document.getElementById('btn-people-dec');
+  const btnInc = document.getElementById('btn-people-inc');
 
-  // تطبيق مطابقة المناسبة ونوع المناسبة تلقائياً من حساب المستخدم
   applyUserOccasionToCreateForm();
+  initCreatePreviewQR();
+  updateCreateTemplatePreview();
 
-  typeSelect?.addEventListener('change', (e) => {
-    const type = e.target.value;
-    updateCreateHostLabel(type);
-    populateCreateEvents(type);
-    updateCreateVipVisibility(type);
-    updateCreateFormQuotaState();
+  guestInput?.addEventListener('input', updateCreateTemplatePreview);
+  peopleInput?.addEventListener('input', updateCreateTemplatePreview);
+
+  btnDec?.addEventListener('click', () => {
+    if (!peopleInput) return;
+    const current = parseInt(peopleInput.value, 10) || 1;
+    peopleInput.value = Math.max(1, current - 1);
+    updateCreateTemplatePreview();
   });
 
-  // تحديث حالة الكوتا عند تغيير نوع الدعوة
-  document.getElementById('field-create-type')?.addEventListener('change', () => {
-    updateCreateFormQuotaState();
+  btnInc?.addEventListener('click', () => {
+    if (!peopleInput) return;
+    const current = parseInt(peopleInput.value, 10) || 1;
+    peopleInput.value = Math.min(50, current + 1);
+    updateCreateTemplatePreview();
   });
 
   form.addEventListener('submit', async (e) => {
@@ -797,51 +707,66 @@ function setupCreateForm() {
     const user = getCurrentUser();
     if (!user) return;
 
-    const eventType = document.getElementById('field-create-event-type')?.value || 'wedding';
-    const isVipHidden = (eventType === 'wedding' || eventType === 'private');
-
-    // فحص صارم للكوتا قبل الإرسال
+    // فحص الكوتا قبل الإصدار
     const stats = getUserStats(user.id);
-    const type = isVipHidden ? 'عادية' : document.getElementById('field-create-type').value;
-    const remaining = type === 'VIP' ? stats.vipRemaining : stats.regularRemaining;
-
-    if (remaining <= 0) {
-      showToast.error(`عذراً، لقد استنفذت كامل رصيدك من الدعوات الـ ${type} (0 متبقي). لا يمكن إنشاء دعوة جديدة.`, 'الرصيد مستنفذ');
+    if (stats.regularRemaining <= 0) {
+      showToast.error('عذراً، لقد استنفذت كامل رصيدك من الدعوات (0 متبقي). لا يمكن إنشاء دعوة جديدة.', 'الرصيد مستنفذ');
       updateCreateFormQuotaState();
       return;
     }
 
-    const guestName = document.getElementById('field-create-guest').value.trim();
-    const phone = document.getElementById('field-create-phone').value.trim();
-    const gradName = document.getElementById('field-create-grad-name').value.trim();
-    const notes = document.getElementById('field-create-notes').value.trim();
-    const eventName = document.getElementById('field-create-event').value;
+    const guestName = guestInput ? guestInput.value.trim() : '';
+    const peopleCount = Math.max(1, parseInt(peopleInput ? peopleInput.value : '1', 10) || 1);
 
-    const result = await createInvitation(user.id, {
-      guestName,
-      phone,
-      type,
-      graduateName: gradName || user.name,
-      major: user.major || 'عام',
-      notes,
-      event: eventName,
-      eventType
-    });
-
-    if (!result.success) {
-      showToast.error(result.message, 'تعذر إنشاء الدعوة');
-      updateCreateFormQuotaState();
+    if (!guestName) {
+      showToast.warning('يرجى إدخال اسم المدعو أولاً.', 'تنبيه');
+      guestInput?.focus();
       return;
     }
 
-    form.reset();
-    applyUserOccasionToCreateForm();
-    showToast.success(`تم إنشاء الدعوة بنجاح للضيف (${guestName})! جارٍ فتح التذكرة...`, 'تم إصدار الدعوة');
+    const submitBtn = document.getElementById('btn-submit-create-invite');
+    const originalHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin ml-1.5"></i> <span>جارٍ إصدار الدعوة...</span>';
+    }
 
-    // فتح صفحة الدعوة والباركود للضيف على الفور
-    setTimeout(() => {
-      window.location.href = `ticket.html?id=${result.invitation.id}`;
-    }, 450);
+    try {
+      const result = await createInvitation(user.id, {
+        guestName,
+        peopleCount,
+        phone: '-',
+        type: 'عادية',
+        graduateName: user.name || 'أم أصيل عادل عبدالرحمن باراس',
+        major: user.major || 'زواج',
+        notes: '',
+        event: 'أفراح آل باراس',
+        eventType: 'wedding'
+      });
+
+      if (!result.success) {
+        showToast.error(result.message, 'تعذر إنشاء الدعوة');
+        updateCreateFormQuotaState();
+        return;
+      }
+
+      form.reset();
+      if (peopleInput) peopleInput.value = '1';
+      updateCreateTemplatePreview();
+      updateCreateFormQuotaState();
+      showToast.success(`تم إنشاء الدعوة بنجاح للضيف (${guestName}) لعدد (${peopleCount})! جارٍ فتح البطاقة...`, 'تم إصدار الدعوة');
+
+      // فتح صفحة الدعوة والباركود للضيف على الفور
+      setTimeout(() => {
+        window.location.href = `ticket.html?id=${result.invitation.id}`;
+      }, 400);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+        updateCreateFormQuotaState();
+      }
+    }
   });
 }
 
@@ -1038,10 +963,9 @@ window.openShareModal = function(invId, guestName, relUrl) {
 
   const waBtn = document.getElementById('btn-wa-direct-send');
   if (waBtn) {
-    const user = getCurrentUser();
-    const gradName = user ? user.name : 'الخريج';
-    const majorText = (user && user.major) ? `\nالتخصص: *${user.major}*` : '';
-    const text = `🎓 *بطاقة دعوة رسمية لحضور حفل التخرج*\n\nالمكرم/ة: *${guestName}* المحترم/ة\nيسرني دعوتكم لحضور حفل تخرج:\n*${gradName}*${majorText}\n\nيرجى فتح الرابط لإبراز بطاقة دعوتكم والباركود المخصص لكم:\n${fullUrl}`;
+    const inv = typeof getInvitation === 'function' ? getInvitation(invId) : null;
+    const peopleCount = inv?.peopleCount || 1;
+    const text = `💍 *دعوة حفل زفاف | أفراح آل باراس*\n\nتتشرف أسرة أم أصيل عادل عبدالرحمن باراس بدعوة:\nالمكرم / *${guestName}*\nعدد الأشخاص: *${peopleCount}*\n\nيرجى فتح الرابط لإبراز بطاقة الدعوة والباركود عند دخول قاعة مكة:\n${fullUrl}`;
     waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   }
 

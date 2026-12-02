@@ -25,115 +25,58 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupTicketActions(invitation);
 });
 
+function formatPeopleCountLabel(count) {
+  const num = Math.max(1, parseInt(count, 10) || 1);
+  if (num === 1) return '1 شخص';
+  if (num === 2) return '2 شخصان';
+  if (num >= 3 && num <= 10) return `${num} أشخاص`;
+  return `${num} شخص`;
+}
+
 function renderTicket(invitation) {
   document.getElementById('ticket-loading').classList.add('hidden');
   document.getElementById('ticket-content').classList.remove('hidden');
 
-  const eventType = invitation.eventType || (typeof detectEventType === 'function' ? detectEventType(invitation.event) : 'graduation');
+  const peopleCount = Math.max(1, parseInt(invitation.peopleCount, 10) || 1);
   const isVip = invitation.type === 'VIP';
-  const visualCard = document.getElementById('ticket-visual-card');
 
-  const weddingLayout = document.getElementById('wedding-card-layout');
-  const privateLayout = document.getElementById('private-card-layout');
-  const gradLayout = document.getElementById('graduation-card-layout');
-
-  // إخفاء كافة القوالب أولاً
-  weddingLayout?.classList.add('hidden');
-  privateLayout?.classList.add('hidden');
-  gradLayout?.classList.add('hidden');
-
-  if (eventType === 'wedding') {
-    // 💍 قالب حفل الزفاف الملكي
-    weddingLayout?.classList.remove('hidden');
-    if (visualCard) {
-      visualCard.style.backgroundImage = 'none';
-      visualCard.style.backgroundColor = '#0a1f15';
+  // تعبئة اسم المدعو في القالب المعتمد
+  const guestEl = document.getElementById('ticket-guest-name');
+  if (guestEl) {
+    guestEl.textContent = invitation.guestName || '';
+    if ((invitation.guestName || '').length > 26) {
+      guestEl.style.fontSize = 'clamp(0.72rem, 2.8vw, 0.95rem)';
+    } else {
+      guestEl.style.fontSize = '';
     }
-
-    const hostEl = document.getElementById('wedding-host-name');
-    const guestEl = document.getElementById('wedding-guest-name');
-    const codeEl = document.getElementById('wedding-ticket-code');
-
-    if (hostEl) hostEl.textContent = invitation.graduateName || 'أهل العرس الكرام';
-    if (guestEl) guestEl.textContent = invitation.guestName;
-    if (codeEl) codeEl.textContent = invitation.id;
-
-    // تفاصيل الجدول
-    const hostLabel = document.getElementById('ticket-host-label');
-    if (hostLabel) hostLabel.textContent = 'الداعي / العريس:';
-
-    const catBadge = document.getElementById('ticket-category-badge');
-    if (catBadge) {
-      catBadge.innerHTML = `<span class="badge-event-wedding"><i class="fa-solid fa-ring"></i> حفل زواج</span>`;
-    }
-
-    const venueTime = document.getElementById('ticket-venue-time');
-    if (venueTime) venueTime.textContent = 'قصر الأفراح الملكي - 8:00 مساءً';
-
-  } else if (eventType === 'private') {
-    // ✨ قالب المناسبة والاحتفال الخاص
-    privateLayout?.classList.remove('hidden');
-    if (visualCard) {
-      visualCard.style.backgroundImage = 'none';
-      visualCard.style.backgroundColor = '#0e0a19';
-    }
-
-    const titleEl = document.getElementById('private-event-title');
-    const hostEl = document.getElementById('private-host-name');
-    const guestEl = document.getElementById('private-guest-name');
-    const codeEl = document.getElementById('private-ticket-code');
-
-    if (titleEl) titleEl.textContent = invitation.event || 'مناسبة خاصة واحتفال VIP';
-    if (hostEl) hostEl.textContent = invitation.graduateName || 'صاحب الدعوة الكريمة';
-    if (guestEl) guestEl.textContent = invitation.guestName;
-    if (codeEl) codeEl.textContent = invitation.id;
-
-    const hostLabel = document.getElementById('ticket-host-label');
-    if (hostLabel) hostLabel.textContent = 'صاحب المناسبة / الداعي:';
-
-    const catBadge = document.getElementById('ticket-category-badge');
-    if (catBadge) {
-      catBadge.innerHTML = `<span class="badge-event-private"><i class="fa-solid fa-sparkles"></i> مناسبة خاصة</span>`;
-    }
-
-    const venueTime = document.getElementById('ticket-venue-time');
-    if (venueTime) venueTime.textContent = 'قاعة كبار الشخصيات VIP - 7:30 مساءً';
-
-  } else {
-    // 🎓 قالب حفل التخرج (الافتراضي القائم)
-    gradLayout?.classList.remove('hidden');
-
-    if (visualCard) {
-      const bgImage = isVip
-        ? 'assets/images/ticket_template_vip.jpg'
-        : 'assets/images/ticket_template_regular.jpg';
-      visualCard.style.backgroundImage = `url('${bgImage}')`;
-    }
-
-    const guestEl = document.getElementById('ticket-guest-name');
-    const codeEl = document.getElementById('ticket-code');
-
-    if (guestEl) guestEl.textContent = invitation.guestName;
-    if (codeEl) codeEl.textContent = invitation.id;
-
-    const hostLabel = document.getElementById('ticket-host-label');
-    if (hostLabel) hostLabel.textContent = 'الخريج الداعي:';
-
-    const catBadge = document.getElementById('ticket-category-badge');
-    if (catBadge) {
-      catBadge.innerHTML = `<span class="badge-event-grad"><i class="fa-solid fa-graduation-cap"></i> حفل تخرج</span>`;
-    }
-
-    const venueTime = document.getElementById('ticket-venue-time');
-    if (venueTime) venueTime.textContent = 'قاعة الاحتفالات الكبرى - 8:00 صباحاً';
   }
 
-  // البيانات المشتركة في كرت التفاصيل
+  // تعبئة عدد الأشخاص في شارة القالب وكرت التفاصيل
+  const peopleBadgeEl = document.getElementById('ticket-people-count-badge');
+  if (peopleBadgeEl) peopleBadgeEl.textContent = peopleCount;
+
+  const peopleDetailEl = document.getElementById('ticket-people-count-detail');
+  if (peopleDetailEl) peopleDetailEl.textContent = formatPeopleCountLabel(peopleCount);
+
+  const codeEl = document.getElementById('ticket-code');
+  if (codeEl) codeEl.textContent = invitation.id;
+
+  const hostLabel = document.getElementById('ticket-host-label');
+  if (hostLabel) hostLabel.textContent = 'الداعي:';
+
   const gradNameEl = document.getElementById('ticket-grad-name');
-  if (gradNameEl) gradNameEl.textContent = invitation.graduateName || '-';
+  if (gradNameEl) gradNameEl.textContent = invitation.graduateName || 'أم أصيل عادل عبدالرحمن باراس';
+
+  const catBadge = document.getElementById('ticket-category-badge');
+  if (catBadge) {
+    catBadge.innerHTML = `<span class="badge-event-wedding"><i class="fa-solid fa-ring"></i> حفل زفاف</span>`;
+  }
 
   const eventNameEl = document.getElementById('ticket-event-name');
-  if (eventNameEl) eventNameEl.textContent = invitation.event || (eventType === 'wedding' ? 'حفل زواج مبارك' : 'حفل التخرج 2026');
+  if (eventNameEl) eventNameEl.textContent = invitation.event || 'أفراح آل باراس';
+
+  const venueTime = document.getElementById('ticket-venue-time');
+  if (venueTime) venueTime.textContent = 'قاعة مكة • الجمعة ١ / ١ / ٢٠٢٧ م';
 
   // شارة نوع الدعوة
   const typeContainer = document.getElementById('ticket-type-badge-container');
@@ -145,10 +88,9 @@ function renderTicket(invitation) {
         </span>
       `;
     } else {
-      const icon = eventType === 'wedding' ? 'fa-ring' : (eventType === 'private' ? 'fa-sparkles' : 'fa-ticket');
       typeContainer.innerHTML = `
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-700 text-amber-200 border border-amber-500/30">
-          <i class="fa-solid ${icon} text-xs"></i> دعوة رسمية عادية
+          <i class="fa-solid fa-ring text-xs"></i> دعوة رسمية (${formatPeopleCountLabel(peopleCount)})
         </span>
       `;
     }
@@ -168,22 +110,12 @@ function renderTicket(invitation) {
 }
 
 /**
- * توليد الباركود QR بدقة وموثوقية عالية داخل الحاوية المناسبة لنوع المناسبة
+ * توليد الباركود QR بدقة وموثوقية عالية داخل المربع المخصص بالقالب
  */
 function generateTicketQR(invitation) {
-  const eventType = invitation.eventType || (typeof detectEventType === 'function' ? detectEventType(invitation.event) : 'graduation');
-
-  let container = null;
-  if (eventType === 'wedding') {
-    container = document.getElementById('wedding-qrcode-slot');
-  } else if (eventType === 'private') {
-    container = document.getElementById('private-qrcode-slot');
-  } else {
-    container = document.getElementById('ticket-qrcode-container');
-  }
-
+  const container = document.getElementById('ticket-qrcode-container');
   if (!container) return;
-  container.innerHTML = ''; // مسح أي محتوى سابق
+  container.innerHTML = '';
 
   const qrPayload = invitation.id;
   let qrGenerated = false;
@@ -197,7 +129,7 @@ function generateTicketQR(invitation) {
         height: 240,
         colorDark: "#000000",
         colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.L
+        correctLevel: QRCode.CorrectLevel.M
       });
       qrGenerated = true;
     } catch (e) {
@@ -205,10 +137,10 @@ function generateTicketQR(invitation) {
     }
   }
 
-  // المحاولة 2 (احتياطي دائم): صورة سريعة خفيفة جداً
+  // المحاولة 2 (احتياطي دائم): صورة سريعة
   if (!qrGenerated || container.children.length === 0) {
     const qrImg = document.createElement('img');
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=000000&bgcolor=ffffff&ecc=L&data=${encodeURIComponent(qrPayload)}`;
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=000000&bgcolor=ffffff&ecc=M&data=${encodeURIComponent(qrPayload)}`;
     qrImg.alt = `QR-${invitation.id}`;
     qrImg.className = 'w-full h-full object-contain';
     container.appendChild(qrImg);
@@ -216,25 +148,11 @@ function generateTicketQR(invitation) {
 }
 
 function setupTicketActions(invitation) {
-  // زر واتساب الذكي المتكيف مع نوع المناسبة
+  const peopleCount = Math.max(1, parseInt(invitation.peopleCount, 10) || 1);
+
+  // زر واتساب المحدث للقالب المعتمد
   document.getElementById('btn-ticket-whatsapp')?.addEventListener('click', () => {
-    const eventType = invitation.eventType || (typeof detectEventType === 'function' ? detectEventType(invitation.event) : 'graduation');
-
-    let text = '';
-    if (eventType === 'wedding') {
-      text = `💍 *بطاقة دعوة رسمية لحضور حفل زفاف مبارك*\n\n﴿ بَارَكَ اللَّهُ لَهُمَا وَبَارَكَ عَلَيْهِمَا وَجَمَعَ بَيْنَهُمَا فِي خَيْرٍ ﴾\n\nالمكرم/ة: *${invitation.guestName}* المحترم/ة\nيسرنا ويشرفنا دعوتكم لمشاركتنا فرحة العمر بمناسبة زفاف:\n*${invitation.graduateName}*\nنوع الدعوة: *${invitation.type}*\n\nيرجى فتح الرابط لإبراز بطاقة الدعوة ورمز الدخول الذكي QR عند بوابة الحفل:\n${window.location.href}`;
-    } else if (eventType === 'private') {
-      text = `✨ *بطاقة دعوة خاصة وحصرية | VIP*\n\nالمكرم/ة: *${invitation.guestName}* المحترم/ة\nيسرنا دعوتكم لحضور ومشاركتنا:\n*${invitation.event || 'المناسبة الخاصة'}*\nبدعوة كريمة من: *${invitation.graduateName}*\nنوع الدعوة: *${invitation.type}*\n\nيرجى فتح الرابط لإبراز بطاقة الدعوة والباركود المخصص عند بوابة الدخول:\n${window.location.href}`;
-    } else {
-      let major = invitation.major;
-      if (!major && invitation.userId && typeof getUser === 'function') {
-        const gradUser = getUser(invitation.userId);
-        if (gradUser && gradUser.major) major = gradUser.major;
-      }
-      const majorLine = major ? `\nالتخصص: *${major}*` : '';
-      text = `🎓 *بطاقة دعوة رسمية لحضور حفل التخرج*\n\nالمكرم/ة: *${invitation.guestName}* المحترم/ة\nيسرني دعوتكم لحضور حفل تخرج:\n*${invitation.graduateName}*${majorLine}\nنوع الدعوة: *${invitation.type}*\n\nيرجى فتح الرابط لإبراز بطاقة الدعوة والباركود المخصص عند بوابة الدخول:\n${window.location.href}`;
-    }
-
+    const text = `💍 *دعوة حفل زفاف | أفراح آل باراس*\n\nتتشرف أسرة أم أصيل عادل عبدالرحمن باراس بدعوة:\nالمكرم / *${invitation.guestName}*\nعدد الأشخاص: *${formatPeopleCountLabel(peopleCount)}*\n\nلحضور حفل زواج ابنتهم يوم الجمعة ١ / ١ / ٢٠٢٧ م في قاعة مكة.\nيرجى فتح الرابط لإبراز بطاقة الدعوة والباركود عند الدخول:\n${window.location.href}`;
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   });
@@ -363,16 +281,12 @@ function downloadViaDataUrl(canvas, fileName) {
 
 async function renderNativeCanvasTicket(invitation) {
   const canvas = document.createElement('canvas');
-  const W = 1164;
+  const W = 1152;
   const H = 2048;
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const eventType = invitation.eventType || (typeof detectEventType === 'function' ? detectEventType(invitation.event) : 'graduation');
-  const isVip = invitation.type === 'VIP';
-
-  // دالة مساعدة لرسم مستطيل بحواف دائرية
   function drawRoundedRect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -387,283 +301,85 @@ async function renderNativeCanvasTicket(invitation) {
     ctx.closePath();
   }
 
-  if (eventType === 'wedding') {
-    // 💍 رسم بطاقة زفاف ملكية زمردية مذهبة
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, '#091f15');
-    grad.addColorStop(0.4, '#103827');
-    grad.addColorStop(1, '#07170f');
-
-    ctx.save();
-    drawRoundedRect(0, 0, W, H, 48);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.clip();
-
-    // إطار ذهبي خارجي وداخلي
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 10;
-    drawRoundedRect(30, 30, W - 60, H - 60, 36);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
-    ctx.lineWidth = 3;
-    drawRoundedRect(50, 50, W - 100, H - 100, 28);
-    ctx.stroke();
-
-    // البسملة والآية الكريمة
-    ctx.fillStyle = '#fef3c7';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 36px "Cairo", sans-serif';
-    ctx.fillText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', W / 2, 160);
-
-    ctx.font = 'bold 64px "Cairo", sans-serif';
-    ctx.fillText('💍', W / 2, 260);
-
-    ctx.font = 'bold 34px "Cairo", sans-serif';
-    ctx.fillStyle = '#fde68a';
-    ctx.fillText('﴿ بَارَكَ اللَّهُ لَهُمَا وَبَارَكَ عَلَيْهِمَا وَجَمَعَ بَيْنَهُمَا فِي خَيْرٍ ﴾', W / 2, 350);
-
-    // عنوان البطاقة
-    ctx.fillStyle = '#d4af37';
-    ctx.font = '900 52px "Cairo", sans-serif';
-    ctx.fillText('دعوة حفل زفاف مبارك', W / 2, 470);
-
-    // اسم الداعي
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '400 36px "Cairo", sans-serif';
-    ctx.fillText('يتشرف الداعي الكريم', W / 2, 600);
-
-    ctx.fillStyle = '#fef08a';
-    ctx.font = '900 58px "Cairo", sans-serif';
-    ctx.fillText(invitation.graduateName || 'أهل العرس', W / 2, 690);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '400 34px "Cairo", sans-serif';
-    ctx.fillText('بدعوة كريم خلقكم لمشاركتنا فرحة العمر', W / 2, 780);
-
-    // شريط اسم الضيف
-    const ribbonY = 920;
-    const ribbonH = 180;
-    ctx.fillStyle = 'rgba(212, 175, 55, 0.15)';
-    drawRoundedRect(120, ribbonY, W - 240, ribbonH, 28);
-    ctx.fill();
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 4;
-    drawRoundedRect(120, ribbonY, W - 240, ribbonH, 28);
-    ctx.stroke();
-
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = 'bold 32px "Cairo", sans-serif';
-    ctx.fillText('المكرم / المكرمة:', W / 2, ribbonY + 60);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 56px "Cairo", sans-serif';
-    ctx.fillText(invitation.guestName || '', W / 2, ribbonY + 130, W - 320);
-
-    // الباركود
-    const qrContainer = document.getElementById('wedding-qrcode-slot');
-    const qrCanvas = qrContainer?.querySelector('canvas');
-    const qrImg = qrContainer?.querySelector('img');
-
-    const qrBoxW = 340;
-    const qrBoxH = 340;
-    const qrBoxX = (W - qrBoxW) / 2;
-    const qrBoxY = 1340;
-
-    ctx.fillStyle = '#ffffff';
-    drawRoundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 24);
-    ctx.fill();
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 6;
-    drawRoundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 24);
-    ctx.stroke();
-
-    const pad = 18;
-    if (qrCanvas) {
-      ctx.drawImage(qrCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxW - (pad * 2), qrBoxH - (pad * 2));
-    } else if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
-      ctx.drawImage(qrImg, qrBoxX + pad, qrBoxY + pad, qrBoxW - (pad * 2), qrBoxH - (pad * 2));
-    }
-
-    // كود التذكرة
-    ctx.fillStyle = '#d4af37';
-    ctx.font = 'bold 34px monospace';
-    ctx.fillText(invitation.id, W / 2, 1750);
-    ctx.restore();
-
-    return canvas;
-
-  } else if (eventType === 'private') {
-    // ✨ رسم بطاقة مناسبة خاصة ملكية ليلية VIP
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, '#0c0717');
-    grad.addColorStop(0.4, '#1e1136');
-    grad.addColorStop(1, '#090512');
-
-    ctx.save();
-    drawRoundedRect(0, 0, W, H, 48);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.clip();
-
-    ctx.strokeStyle = '#bda6e3';
-    ctx.lineWidth = 10;
-    drawRoundedRect(30, 30, W - 60, H - 60, 36);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(189, 166, 227, 0.35)';
-    ctx.lineWidth = 3;
-    drawRoundedRect(50, 50, W - 100, H - 100, 28);
-    ctx.stroke();
-
-    ctx.font = 'bold 68px "Cairo", sans-serif';
-    ctx.fillStyle = '#bda6e3';
-    ctx.textAlign = 'center';
-    ctx.fillText('✨', W / 2, 220);
-
-    ctx.font = '900 40px "Cairo", sans-serif';
-    ctx.fillText('VIP SPECIAL INVITATION', W / 2, 310);
-
-    ctx.fillStyle = '#fde047';
-    ctx.font = '900 56px "Cairo", sans-serif';
-    ctx.fillText(invitation.event || 'مناسبة خاصة واحتفال VIP', W / 2, 420);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '400 36px "Cairo", sans-serif';
-    ctx.fillText('يسرنا ويشرفنا دعوتكم بدعوة كريمة من:', W / 2, 580);
-
-    ctx.fillStyle = '#e9d5ff';
-    ctx.font = '900 58px "Cairo", sans-serif';
-    ctx.fillText(invitation.graduateName || 'صاحب الدعوة', W / 2, 670);
-
-    // شريط اسم الضيف
-    const ribbonY = 880;
-    const ribbonH = 180;
-    ctx.fillStyle = 'rgba(168, 85, 247, 0.15)';
-    drawRoundedRect(120, ribbonY, W - 240, ribbonH, 28);
-    ctx.fill();
-    ctx.strokeStyle = '#bda6e3';
-    ctx.lineWidth = 4;
-    drawRoundedRect(120, ribbonY, W - 240, ribbonH, 28);
-    ctx.stroke();
-
-    ctx.fillStyle = '#e9d5ff';
-    ctx.font = 'bold 32px "Cairo", sans-serif';
-    ctx.fillText('المكرم / المكرمة:', W / 2, ribbonY + 60);
-
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 56px "Cairo", sans-serif';
-    ctx.fillText(invitation.guestName || '', W / 2, ribbonY + 130, W - 320);
-
-    // الباركود
-    const qrContainer = document.getElementById('private-qrcode-slot');
-    const qrCanvas = qrContainer?.querySelector('canvas');
-    const qrImg = qrContainer?.querySelector('img');
-
-    const qrBoxW = 340;
-    const qrBoxH = 340;
-    const qrBoxX = (W - qrBoxW) / 2;
-    const qrBoxY = 1320;
-
-    ctx.fillStyle = '#ffffff';
-    drawRoundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 24);
-    ctx.fill();
-    ctx.strokeStyle = '#bda6e3';
-    ctx.lineWidth = 6;
-    drawRoundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 24);
-    ctx.stroke();
-
-    const pad = 18;
-    if (qrCanvas) {
-      ctx.drawImage(qrCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxW - (pad * 2), qrBoxH - (pad * 2));
-    } else if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
-      ctx.drawImage(qrImg, qrBoxX + pad, qrBoxY + pad, qrBoxW - (pad * 2), qrBoxH - (pad * 2));
-    }
-
-    ctx.fillStyle = '#c084fc';
-    ctx.font = 'bold 34px monospace';
-    ctx.fillText(invitation.id, W / 2, 1730);
-    ctx.restore();
-
-    return canvas;
-
-  } else {
-    // 🎓 رسم بطاقة التخرج عبر قالب الصورة الأصلي
-    const bgImageSrc = isVip
-      ? 'assets/images/ticket_template_vip.jpg'
-      : 'assets/images/ticket_template_regular.jpg';
-
-    const bgImg = await new Promise((resolve, reject) => {
-      const img = new Image();
+  const bgImg = await new Promise((resolve, reject) => {
+    const img = new Image();
+    if (window.location.protocol.startsWith('http')) {
       img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('تعذر تحميل قالب الخلفية'));
-      img.src = bgImageSrc;
-    });
-
-    ctx.save();
-    drawRoundedRect(0, 0, W, H, 48);
-    ctx.clip();
-    ctx.drawImage(bgImg, 0, 0, W, H);
-    ctx.restore();
-
-    // اسم الضيف داخل الإطار المذهب
-    ctx.save();
-    ctx.font = '800 46px "Cairo", sans-serif';
-    ctx.fillStyle = '#700f1c';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(invitation.guestName || '', W / 2, H * 0.762, W * 0.72);
-    ctx.restore();
-
-    // الباركود المخصص
-    const qrContainer = document.getElementById('ticket-qrcode-container');
-    const qrCanvas = qrContainer?.querySelector('canvas');
-    const qrImg = qrContainer?.querySelector('img');
-
-    const qrBoxW = 280;
-    const qrBoxH = 280;
-    const qrBoxX = (W - qrBoxW) / 2;
-    const qrBoxY = (H * 0.89) - (qrBoxH / 2);
-
-    ctx.save();
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 6;
-    drawRoundedRect(qrBoxX, qrBoxY, qrBoxW, qrBoxH, 24);
-    ctx.fill();
-    ctx.restore();
-
-    const pad = 12;
-    if (qrCanvas) {
-      ctx.drawImage(qrCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxW - (pad * 2), qrBoxH - (pad * 2));
-    } else if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
-      ctx.drawImage(qrImg, qrBoxX + pad, qrBoxY + pad, qrBoxW - (pad * 2), qrBoxH - (pad * 2));
     }
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('تعذر تحميل قالب الخلفية'));
+    img.src = 'assets/images/invitation_template.jpg';
+  });
 
-    const codeText = invitation.id;
-    ctx.save();
-    ctx.font = 'bold 26px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const textMetrics = ctx.measureText(codeText);
-    const pillW = textMetrics.width + 28;
-    const pillH = 36;
-    const pillX = (W - pillW) / 2;
-    const pillY = (H * 0.962) - (pillH / 2);
+  ctx.save();
+  drawRoundedRect(0, 0, W, H, 48);
+  ctx.clip();
+  ctx.drawImage(bgImg, 0, 0, W, H);
+  ctx.restore();
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-    drawRoundedRect(pillX, pillY, pillW, pillH, 8);
-    ctx.fill();
+  // اسم المدعو داخل المستطيل المخصص
+  ctx.save();
+  const guestText = invitation.guestName || '';
+  const fontSize = guestText.length > 26 ? 34 : 42;
+  ctx.font = `800 ${fontSize}px "Cairo", sans-serif`;
+  ctx.fillStyle = '#7e444b';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(guestText, W / 2, H * 0.360, W * 0.64);
+  ctx.restore();
 
-    ctx.fillStyle = '#700f1c';
-    ctx.fillText(codeText, W / 2, H * 0.962);
-    ctx.restore();
+  // الباركود في المربع السفلي المخصص
+  const qrContainer = document.getElementById('ticket-qrcode-container');
+  const qrCanvas = qrContainer?.querySelector('canvas');
+  const qrImg = qrContainer?.querySelector('img');
 
-    return canvas;
+  const qrBoxSize = 194;
+  const qrBoxX = (W - qrBoxSize) / 2;
+  const qrBoxY = (H * 0.873) - (qrBoxSize / 2);
+
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(126, 68, 75, 0.2)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetY = 4;
+  drawRoundedRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 14);
+  ctx.fill();
+  ctx.restore();
+
+  const pad = 8;
+  if (qrCanvas) {
+    ctx.drawImage(qrCanvas, qrBoxX + pad, qrBoxY + pad, qrBoxSize - (pad * 2), qrBoxSize - (pad * 2));
+  } else if (qrImg && qrImg.complete && qrImg.naturalWidth > 0) {
+    ctx.drawImage(qrImg, qrBoxX + pad, qrBoxY + pad, qrBoxSize - (pad * 2), qrBoxSize - (pad * 2));
   }
+
+  // شارة عدد الأشخاص أسفل الزخرفة
+  const peopleCount = Math.max(1, parseInt(invitation.peopleCount, 10) || 1);
+  const peopleText = `عدد الأشخاص: ${peopleCount}`;
+  ctx.save();
+  ctx.font = '800 24px "Cairo", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const textMetrics = ctx.measureText(peopleText);
+  const pillW = textMetrics.width + 44;
+  const pillH = 40;
+  const pillX = (W - pillW) / 2;
+  const pillY = (H * 0.967) - (pillH / 2);
+
+  ctx.fillStyle = 'rgba(255, 250, 246, 0.94)';
+  drawRoundedRect(pillX, pillY, pillW, pillH, 20);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(142, 84, 91, 0.35)';
+  ctx.lineWidth = 2;
+  drawRoundedRect(pillX, pillY, pillW, pillH, 20);
+  ctx.stroke();
+
+  ctx.fillStyle = '#7e444b';
+  ctx.fillText(peopleText, W / 2, H * 0.967);
+  ctx.restore();
+
+  return canvas;
 }
 
 function showErrorState(msg) {

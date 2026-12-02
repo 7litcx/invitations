@@ -458,7 +458,10 @@ function renderAdminInvitationsTable() {
     return `
       <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition">
         <td class="py-3 px-4 font-mono font-bold text-xs text-indigo-700 dark:text-indigo-400">${inv.id}</td>
-        <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${escapeHtml(inv.guestName)}</td>
+        <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">
+          <span>${escapeHtml(inv.guestName)}</span>
+          <span class="inline-block mr-1.5 px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 text-[10px] font-bold">${inv.peopleCount || 1} أشخاص</span>
+        </td>
         <td class="py-3 px-4 font-mono text-slate-600 dark:text-slate-300 dir-ltr text-right">${escapeHtml(inv.phone)}</td>
         <td class="py-3 px-4 text-slate-700 dark:text-slate-300 font-semibold">${escapeHtml(inv.graduateName)}</td>
         <td class="py-3 px-4 text-xs">${eventBadge}</td>
@@ -506,12 +509,12 @@ function setupCsvExport() {
       return;
     }
 
-    let csv = "\uFEFFرقم الدعوة,اسم المدعو,رقم الهاتف,الداعي,المناسبة والفعالية,نوع المناسبة,النوع,الحالة,تاريخ الإنشاء (ميلادي)\n";
+    let csv = "\uFEFFرقم الدعوة,اسم المدعو,عدد الأشخاص,رقم الهاتف,الداعي,المناسبة والفعالية,نوع المناسبة,النوع,الحالة,تاريخ الإنشاء (ميلادي)\n";
     invitations.forEach(i => {
       const gDate = i.createdAt ? new Date(i.createdAt).toISOString().split('T')[0] : '';
       const eventType = i.eventType || (typeof detectEventType === 'function' ? detectEventType(i.event) : 'graduation');
       const catLabel = eventType === 'wedding' ? 'حفل زواج' : (eventType === 'private' ? 'مناسبة خاصة' : 'حفل تخرج');
-      csv += `"${i.id}","${i.guestName}","${i.phone}","${i.graduateName}","${i.event || ''}","${catLabel}","${i.type}","${i.status}","${gDate}"\n`;
+      csv += `"${i.id}","${i.guestName}","${i.peopleCount || 1}","${i.phone || '-'}","${i.graduateName}","${i.event || ''}","${catLabel}","${i.type}","${i.status}","${gDate}"\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -773,12 +776,12 @@ async function verifyTicketCode(rawCode) {
           <strong class="text-slate-800 dark:text-slate-200">${escapeHtml(invitation.graduateName)}</strong>
         </div>
         <div class="bg-white/80 dark:bg-slate-900/60 p-2.5 rounded-xl border border-emerald-100 dark:border-emerald-900/40">
-          <span class="text-slate-400 block text-[10px]">رقم الهاتف:</span>
-          <strong class="font-mono dir-ltr inline-block text-slate-700 dark:text-slate-300">${escapeHtml(invitation.phone || '-')}</strong>
+          <span class="text-slate-400 block text-[10px]">عدد الأشخاص:</span>
+          <strong class="font-bold text-amber-500">${invitation.peopleCount || 1} أشخاص</strong>
         </div>
         <div class="bg-white/80 dark:bg-slate-900/60 p-2.5 rounded-xl border border-emerald-100 dark:border-emerald-900/40">
           <span class="text-slate-400 block text-[10px]">الفعالية والمناسبة:</span>
-          <strong class="text-slate-800 dark:text-slate-200">${escapeHtml(invitation.event || 'حفل')}</strong>
+          <strong class="text-slate-800 dark:text-slate-200">${escapeHtml(invitation.event || 'أفراح آل باراس')}</strong>
         </div>
       </div>
 

@@ -833,19 +833,21 @@ async function createInvitation(userId, data) {
   }
 
   const cleanGuestName = data.guestName ? data.guestName.trim() : '';
-  const cleanPhone = data.phone ? data.phone.trim() : '';
+  const cleanPhone = data.phone ? data.phone.trim() : '-';
+  const peopleCountNum = Math.max(1, parseInt(data.peopleCount, 10) || 1);
 
-  if (!cleanGuestName || !cleanPhone) {
-    return { success: false, message: 'يرجى إدخال اسم المدعو ورقم الهاتف بشكل كامل.' };
+  if (!cleanGuestName) {
+    return { success: false, message: 'يرجى إدخال اسم المدعو بشكل كامل.' };
   }
 
-  // منع تكرار الدعوة لنفس الاسم ورقم الهاتف لنفس الخريج الداعي
+  // منع تكرار الدعوة لنفس الاسم ورقم الهاتف في حال إدخال رقم هاتف فعلي
+  const hasRealPhone = cleanPhone && cleanPhone !== '-';
   const normName = normalizeArabicText(cleanGuestName);
-  const normPhone = normalizePhoneNumber(cleanPhone);
+  const normPhone = hasRealPhone ? normalizePhoneNumber(cleanPhone) : '';
 
-  // 1. الفحص السحابي في Supabase لدعوات نفس الخريج الحالي
+  // 1. الفحص السحابي في Supabase لدعوات نفس الداعي الحالي (عند وجود رقم هاتف)
   const sb = getSupabase();
-  if (sb) {
+  if (sb && hasRealPhone && normPhone) {
     try {
       const { data: dbInvs, error: checkErr } = await sb
         .from('invitations')
@@ -870,36 +872,38 @@ async function createInvitation(userId, data) {
     }
   }
 
-  // 2. الفحص المحلي في المتصفح لدعوات نفس الخريج الحالي
-  const localList = getInvitations({ userId: user.id });
-  const localDuplicate = localList.find(inv => 
-    normalizeArabicText(inv.guestName) === normName &&
-    normalizePhoneNumber(inv.phone) === normPhone
-  );
+  // 2. الفحص المحلي في المتصفح لدعوات نفس الداعي الحالي (عند وجود رقم هاتف)
+  if (hasRealPhone && normPhone) {
+    const localList = getInvitations({ userId: user.id });
+    const localDuplicate = localList.find(inv => 
+      normalizeArabicText(inv.guestName) === normName &&
+      normalizePhoneNumber(inv.phone) === normPhone
+    );
 
-  if (localDuplicate) {
-    return {
-      success: false,
-      message: `ممنوع تكرار الدعوة: لقد قمت مسبقاً بإنشاء دعوة لهذا الضيف بنفس الاسم (${localDuplicate.guestName}) ونفس رقم الهاتف (${localDuplicate.phone}).`
-    };
+    if (localDuplicate) {
+      return {
+        success: false,
+        message: `ممنوع تكرار الدعوة: لقد قمت مسبقاً بإنشاء دعوة لهذا الضيف بنفس الاسم (${localDuplicate.guestName}) ونفس رقم الهاتف (${localDuplicate.phone}).`
+      };
+    }
   }
 
   // توليد معرّف فريد عالمياً لا يتكرر ولا يتصادم بين المستخدمين إطلاقاً
   const uniqueId = await generateUniqueInvitationId();
 
-  const chosenEvent = data.event || DEFAULT_EVENTS[0].name;
-  const chosenType = data.eventType || detectEventType(chosenEvent);
+  const chosenEvent = data.event || 'أفراح آل باراس';
+  const chosenType = data.eventType || 'wedding';
 
   const newInv = {
     id: uniqueId,
     userId: user.id,
     guestName: cleanGuestName,
     phone: cleanPhone,
-    graduateName: data.graduateName || user.name,
-    major: data.major || user.major || 'عام',
+    graduateName: data.graduateName || user.name || 'أم أصيل عادل عبدالرحمن باراس',
+    major: data.major || user.major || 'زواج',
     event: chosenEvent,
     eventType: chosenType,
-    peopleCount: 1,
+    peopleCount: peopleCountNum,
     type,
     status: 'صالحة',
     notes: data.notes || '',
@@ -948,10 +952,17 @@ async function updateInvitation(id, updatedData) {
 
   const currentInv = all[idx];
   const newGuestName = updatedData.guestName !== undefined ? updatedData.guestName.trim() : currentInv.guestName;
-  const newPhone = updatedData.phone !== undefined ? updatedData.phone.trim() : currentInv.phone;
+  const newPhone = updatedData.phone !== undefined ? (updatedData.phone.trim() || '-') : currentInv.phone;
+  if (updatedData.phone !== undefined) {
+    updatedData.phone = newPhone;
+  }
+  if (updatedData.peopleCount !== undefined) {
+    updatedData.peopleCount = Math.max(1, parseInt(updatedData.peopleCount, 10) || 1);
+  }
 
-  // التحقق من عدم التكرار عند تعديل الاسم أو الهاتف لنفس الخريج الداعي
-  if (newGuestName && newPhone) {
+  // التحقق من عدم التكرار عند تعديل الاسم أو الهاتف لنفس الداعي (فقط عند وجود رقم هاتف فعلي)
+  const hasRealPhone = newPhone && newPhone !== '-';
+  if (newGuestName && hasRealPhone) {
     const normName = normalizeArabicText(newGuestName);
     const normPhone = normalizePhoneNumber(newPhone);
     const invUserId = currentInv.userId;

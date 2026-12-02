@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>بطاقة الدعوة الرسمية | نظام الدعوات الإلكترونية | Soul Media</title>
+  <title>بطاقة الدعوة الرسمية | أفراح آل باراس | Soul Media</title>
   
   <meta name="theme-color" content="#08060d">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://invitations.soulmediaa.com/ticket.html">
-  <meta property="og:title" content="بطاقة الدعوة الرسمية | Soul Media">
-  <meta property="og:description" content="بطاقة دعوة دخول إلكترونية خاصة ومؤكدة عبر منصة Soul Media">
+  <meta property="og:title" content="بطاقة الدعوة الرسمية | أفراح آل باراس">
+  <meta property="og:description" content="بطاقة دعوة دخول إلكترونية خاصة لحضور حفل زواج - أفراح آل باراس">
   <meta property="og:image" content="https://invitations.soulmediaa.com/assets/images/og_image.png?v=4">
   <meta property="og:image:secure_url" content="https://invitations.soulmediaa.com/assets/images/og_image.png?v=4">
   <meta property="og:image:width" content="1200">
@@ -96,58 +96,65 @@
   <link rel="stylesheet" href="assets/css/system.css">
 
   <style>
-    /* بطاقة التخرج المطابقة للتصميم المعتمد تماماً */
+    /* بطاقة الدعوة المطابقة للقالب المعتمد (576x1024) */
     .card-royal-wrapper {
       position: relative;
       width: 100%;
       max-width: 440px;
-      aspect-ratio: 582 / 1024;
-      background-size: 100% 100%;
-      background-position: center;
-      background-repeat: no-repeat;
-      box-shadow: 0 20px 45px -10px rgba(74, 4, 18, 0.4), 0 10px 20px -5px rgba(0, 0, 0, 0.2);
+      aspect-ratio: 576 / 1024;
+      background-color: #f6efe9;
+      box-shadow: 0 20px 45px -10px rgba(126, 68, 75, 0.35), 0 10px 20px -5px rgba(0, 0, 0, 0.25);
       border-radius: 24px;
       overflow: hidden;
       margin: 0 auto;
     }
 
-    /* نص اسم الضيف داخل الإطار المذهب في الصورة */
-    .guest-gold-box-text {
+    /* نص اسم المدعو داخل المستطيل المخصص في القالب */
+    .guest-template-box-text {
       position: absolute;
-      top: 73.2%;
-      left: 14%;
-      right: 14%;
-      height: 6%;
+      top: 33.8%;
+      left: 16%;
+      right: 16%;
+      height: 4.3%;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
       font-weight: 800;
-      font-size: clamp(0.85rem, 3.8vw, 1.12rem);
-      color: #700f1c;
+      font-size: clamp(0.85rem, 3.6vw, 1.12rem);
+      color: #7e444b;
       font-family: 'Cairo', sans-serif;
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
+      padding: 0 6px;
       z-index: 10;
     }
 
-    /* موضع الباركود المخصص الممسوح ضوئياً متطابق بدقة في قلب الزوايا المذهبة */
+    /* موضع الباركود المخصص في المربع السفلي بالقالب */
     .qr-scanner-box {
       position: absolute;
-      top: 89%;
+      top: 87.3%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: clamp(92px, 26vw, 110px);
-      height: clamp(92px, 26vw, 110px);
+      width: 16.8%;
+      aspect-ratio: 1 / 1;
       display: flex;
       align-items: center;
       justify-content: center;
       background: #ffffff;
-      padding: 4px;
-      border-radius: 8px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.22);
+      padding: 3px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(126, 68, 75, 0.2);
       z-index: 10;
+    }
+
+    .qr-scanner-box #ticket-qrcode-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .qr-scanner-box img, .qr-scanner-box canvas {
@@ -158,19 +165,21 @@
       image-rendering: pixelated;
     }
 
-    .ticket-code-label {
+    /* شارة عدد الأشخاص أسفل الزخرفة */
+    .ticket-people-pill {
       position: absolute;
-      top: 96%;
+      top: 95.6%;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 0.65rem;
-      font-family: monospace;
+      font-size: clamp(0.64rem, 2.5vw, 0.78rem);
+      font-family: 'Cairo', sans-serif;
       font-weight: 800;
-      color: #700f1c;
-      letter-spacing: 0.08em;
-      background-color: rgba(255, 255, 255, 0.9);
-      padding: 1px 6px;
-      border-radius: 4px;
+      color: #7e444b;
+      background-color: rgba(255, 250, 246, 0.94);
+      border: 1px solid rgba(142, 84, 91, 0.35);
+      padding: 2px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
       z-index: 10;
     }
 
@@ -238,114 +247,32 @@
       <div id="ticket-status-badge"></div>
     </div>
 
-    <!-- بطاقة الدعوة الفاخرة بالتصميم المعتمد حسب المناسبة -->
-    <div id="ticket-visual-card" class="card-royal-wrapper border border-amber-500/20">
-      
-      <!-- 1. قالب حفل الزفاف الملكي (Royal Wedding Card Layout) -->
-      <div id="wedding-card-layout" class="hidden w-full h-full flex flex-col justify-between p-5 sm:p-6 relative text-center bg-gradient-to-b from-[#0a1f15] via-[#0f3323] to-[#07170f] text-amber-100 select-none overflow-hidden">
-        <!-- إطار زخرفي مذهب داخلي -->
-        <div class="card-wedding-inner-border"></div>
+    <!-- بطاقة الدعوة الفاخرة بالقالب المعتمد -->
+    <div id="ticket-visual-card" class="card-royal-wrapper border border-rose-200/30">
+      <div id="adopted-card-layout" class="w-full h-full relative">
+        <img id="ticket-template-bg" src="assets/images/invitation_template.jpg" alt="بطاقة الدعوة" class="w-full h-full object-cover block select-none">
 
-        <!-- رأس بطاقة الزفاف -->
-        <div class="relative z-10 pt-2 space-y-2">
-          <div class="text-[11px] sm:text-xs text-amber-300/90 font-serif tracking-wide">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-          <div class="flex items-center justify-center gap-2 text-amber-400 text-xl sm:text-2xl my-1">
-            <span class="inline-block animate-pulse">💍</span>
-          </div>
-          <div class="text-[10px] sm:text-xs text-amber-200/90 font-bold px-4 leading-relaxed font-serif">
-            ﴿ بَارَكَ اللَّهُ لَهُمَا وَبَارَكَ عَلَيْهِمَا وَجَمَعَ بَيْنَهُمَا فِي خَيْرٍ ﴾
-          </div>
-          <div class="inline-block px-4 py-1 rounded-full bg-amber-500/10 border border-amber-400/40 text-amber-300 font-extrabold text-xs tracking-wider">
-            دعوة حفل زفاف مبارك
-          </div>
-        </div>
+        <!-- اسم المدعو داخل الإطار المخصص -->
+        <div id="ticket-guest-name" class="guest-template-box-text"></div>
 
-        <!-- متن الدعوة واسم الداعي -->
-        <div class="relative z-10 my-auto py-3 space-y-2.5">
-          <p class="text-[11px] sm:text-xs text-slate-300">يتشرف الداعي الكريـم</p>
-          <div id="wedding-host-name" class="text-base sm:text-lg font-black text-amber-300 tracking-wide"></div>
-          <p class="text-[11px] sm:text-xs text-slate-300 px-2 leading-relaxed">
-            بدعوة كريم خلقكم لمشاركتنا فرحة العمر وتناول طعام العشاء
-          </p>
-
-          <!-- شريط اسم الضيف المذهب -->
-          <div class="mt-3 p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-amber-500/20 via-amber-400/30 to-amber-500/20 border border-amber-400/60 shadow-lg backdrop-blur-sm">
-            <span class="block text-[10px] text-amber-200/80 mb-0.5">المكرم / المكرمة:</span>
-            <div id="wedding-guest-name" class="text-sm sm:text-base font-black text-amber-100 truncate px-2"></div>
-          </div>
-        </div>
-
-        <!-- أسفل الكرت: الباركود وكود الدعوة -->
-        <div class="relative z-10 pb-1 flex flex-col items-center">
-          <div class="p-2 bg-white rounded-xl shadow-xl shadow-black/50 border border-amber-400/60 mb-2">
-            <div id="wedding-qrcode-slot" class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center"></div>
-          </div>
-          <div class="inline-block px-3 py-0.5 rounded-md bg-black/60 border border-amber-400/40 text-[10px] sm:text-[11px] font-mono font-bold text-amber-300">
-            <span id="wedding-ticket-code"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. قالب المناسبة الخاصة (VIP Private Occasion Card Layout) -->
-      <div id="private-card-layout" class="hidden w-full h-full flex flex-col justify-between p-5 sm:p-6 relative text-center bg-gradient-to-b from-[#0e0a19] via-[#1a1130] to-[#090611] text-purple-100 select-none overflow-hidden">
-        <!-- إطار زخرفي داخلي للمناسبات الخاصة -->
-        <div class="card-private-inner-border"></div>
-
-        <!-- رأس بطاقة المناسبة الخاصة -->
-        <div class="relative z-10 pt-2 space-y-2">
-          <div class="flex items-center justify-center gap-1 text-purple-400 text-2xl my-1">
-            <span>✨</span>
-          </div>
-          <div class="inline-block px-4 py-1 rounded-full bg-purple-500/15 border border-purple-400/40 text-purple-200 font-extrabold text-xs tracking-wider uppercase">
-            VIP Special Invitation | دعوة خاصة
-          </div>
-          <div id="private-event-title" class="text-sm sm:text-base font-black text-amber-300 mt-1"></div>
-        </div>
-
-        <!-- متن المناسبة الخاصة -->
-        <div class="relative z-10 my-auto py-3 space-y-2.5">
-          <p class="text-[11px] sm:text-xs text-slate-300">يسرنا ويشرفنا دعوتكم بدعوة كريمة من:</p>
-          <div id="private-host-name" class="text-base sm:text-lg font-black text-purple-200 tracking-wide"></div>
-          <p class="text-[11px] sm:text-xs text-slate-300 px-3 leading-relaxed">
-            لحضور ومشاركتنا هذه المناسبة الخاصة والاحتفال بحضوركم الرفيع
-          </p>
-
-          <!-- شريط اسم الضيف -->
-          <div class="mt-3 p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-purple-600/20 via-purple-500/30 to-purple-600/20 border border-purple-400/50 shadow-lg backdrop-blur-sm">
-            <span class="block text-[10px] text-purple-200/80 mb-0.5">المكرم / المكرمة:</span>
-            <div id="private-guest-name" class="text-sm sm:text-base font-black text-white truncate px-2"></div>
-          </div>
-        </div>
-
-        <!-- أسفل الكرت: الباركود وكود الدعوة -->
-        <div class="relative z-10 pb-1 flex flex-col items-center">
-          <div class="p-2 bg-white rounded-xl shadow-xl shadow-black/50 border border-purple-400/60 mb-2">
-            <div id="private-qrcode-slot" class="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center"></div>
-          </div>
-          <div class="inline-block px-3 py-0.5 rounded-md bg-black/60 border border-purple-400/40 text-[10px] sm:text-[11px] font-mono font-bold text-purple-200">
-            <span id="private-ticket-code"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3. قالب حفل التخرج (Graduation Card Layout) -->
-      <div id="graduation-card-layout" class="w-full h-full relative">
-        <!-- اسم الضيف الكريم في المستطيل المذهب -->
-        <div id="ticket-guest-name" class="guest-gold-box-text"></div>
-
-        <!-- باركود QR الذكي المخصص -->
+        <!-- باركود QR في المربع المخصص -->
         <div class="qr-scanner-box">
           <div id="ticket-qrcode-container"></div>
         </div>
 
-        <!-- رقم الدعوة المكتوب -->
-        <div id="ticket-code" class="ticket-code-label"></div>
+        <!-- عدد الأشخاص أسفل الزخرفة -->
+        <div id="ticket-people-pill" class="ticket-people-pill">
+          عدد الأشخاص: <span id="ticket-people-count-badge">1</span>
+        </div>
       </div>
-
     </div>
 
     <!-- بيانات تفصيلية إضافية للضيف والتحقق -->
     <div class="mt-4 bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-2.5 text-xs text-slate-300 no-print">
+      <div class="flex items-center justify-between py-1 border-b border-slate-700/60">
+        <span class="text-slate-400">رقم الدعوة:</span>
+        <strong id="ticket-code" class="font-mono text-indigo-300 font-bold">-</strong>
+      </div>
       <div class="flex items-center justify-between py-1 border-b border-slate-700/60">
         <span class="text-slate-400" id="ticket-host-label">الداعي:</span>
         <strong id="ticket-grad-name" class="text-white font-bold">-</strong>
@@ -356,15 +283,15 @@
       </div>
       <div class="flex items-center justify-between py-1 border-b border-slate-700/60">
         <span class="text-slate-400">الفعالية:</span>
-        <span id="ticket-event-name" class="text-slate-200 font-semibold">-</span>
+        <span id="ticket-event-name" class="text-slate-200 font-semibold">أفراح آل باراس</span>
       </div>
       <div class="flex items-center justify-between py-1 border-b border-slate-700/60">
         <span class="text-slate-400">عدد الأشخاص:</span>
-        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">1 شخص</span>
+        <span id="ticket-people-count-detail" class="px-2.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">1 شخص</span>
       </div>
       <div class="flex items-center justify-between py-1">
         <span class="text-slate-400">القاعة ووقت الحضور:</span>
-        <span id="ticket-venue-time" class="text-amber-300 font-bold">قصر الاحتفالات - 8 مساءً</span>
+        <span id="ticket-venue-time" class="text-amber-300 font-bold">قاعة مكة • الجمعة ١ / ١ / ٢٠٢٧ م</span>
       </div>
     </div>
 
@@ -389,7 +316,7 @@
 
   <!-- فوتر خارجي -->
   <footer class="text-center text-[11px] text-slate-400 py-3 no-print flex items-center justify-center gap-1.5">
-    <span>نظام الدعوات الإلكترونية المعتمد - حفل التخرج 2026 | تطوير :</span>
+    <span>نظام الدعوات الإلكترونية المعتمد - أفراح آل باراس | تطوير :</span>
     <strong class="text-indigo-400 font-bold inline-flex items-center gap-1">
       <img src="assets/images/logo_icon.png" alt="Soul Media" class="w-3.5 h-3.5 inline-block">
       Soul Media
