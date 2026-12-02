@@ -3,6 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function() {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        var tid = params.get('id');
+        if (tid) {
+          window.location.replace('ticket.html?id=' + encodeURIComponent(tid.trim()));
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title>نظام الدعوات الإلكترونية | Soul Media</title>
   
   <link rel="icon" type="image/png" href="assets/images/favicon.png">
@@ -738,9 +749,9 @@
   </div>
 
   <!-- ملفات الجافاسكربت -->
-  <script src="assets/js/notifications.js?v=5.1"></script>
-  <script src="assets/js/supabaseClient.js?v=5.1"></script>
-  <script src="assets/js/store.js?v=5.1"></script>
-  <script src="assets/js/app.js?v=5.1"></script>
+  <script src="assets/js/notifications.js?v=5.2"></script>
+  <script src="assets/js/supabaseClient.js?v=5.2"></script>
+  <script src="assets/js/store.js?v=5.2"></script>
+  <script src="assets/js/app.js?v=5.2"></script>
 </body>
 </html>

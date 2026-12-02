@@ -172,13 +172,14 @@ function generateTicketQR(invitation) {
   if (!container) return;
   container.innerHTML = '';
 
+  const dirPath = window.location.pathname.replace(/[^/]*$/, '');
   const baseTicketUrl = window.location.protocol.startsWith('http')
-    ? `${window.location.origin}${window.location.pathname}`
-    : 'https://invitations.soulmediaa.com/ticket.html';
+    ? `${window.location.origin}${dirPath}`
+    : 'https://invitations.soulmediaa.com/';
   const qrPayload = `${baseTicketUrl}?id=${encodeURIComponent(invitation.id)}`;
 
   try {
-    const crispCanvas = buildCrispQRCanvas(qrPayload, 10, 4);
+    const crispCanvas = buildCrispQRCanvas(qrPayload, 12, 3);
     if (crispCanvas) {
       _lastCrispQRCanvas = crispCanvas;
       const qrImg = document.createElement('img');
@@ -221,6 +222,35 @@ function setupTicketActions(invitation) {
   document.getElementById('btn-ticket-save-image')?.addEventListener('click', () => {
     saveTicketAsImage(invitation);
   });
+
+  // تكبير الباركود عند الضغط عليه لتسهيل المسح
+  const zoomBtn = document.getElementById('btn-zoom-qr');
+  const zoomModal = document.getElementById('qr-zoom-modal');
+  const closeZoomBtn = document.getElementById('close-qr-zoom-modal');
+  const zoomContainer = document.getElementById('qr-zoom-container');
+  const zoomCode = document.getElementById('qr-zoom-code');
+
+  if (zoomBtn && zoomModal) {
+    zoomBtn.addEventListener('click', () => {
+      if (zoomContainer) {
+        zoomContainer.innerHTML = '';
+        const srcImg = document.querySelector('#ticket-qrcode-container img');
+        if (srcImg) {
+          const cloned = document.createElement('img');
+          cloned.src = srcImg.src;
+          cloned.alt = srcImg.alt;
+          zoomContainer.appendChild(cloned);
+        }
+      }
+      if (zoomCode) zoomCode.textContent = invitation.id;
+      zoomModal.classList.remove('hidden');
+    });
+
+    closeZoomBtn?.addEventListener('click', () => zoomModal.classList.add('hidden'));
+    zoomModal.addEventListener('click', (e) => {
+      if (e.target === zoomModal) zoomModal.classList.add('hidden');
+    });
+  }
 }
 
 /**
@@ -387,7 +417,7 @@ async function renderNativeCanvasTicket(invitation) {
   const qrContainer = document.getElementById('ticket-qrcode-container');
   const qrImg = qrContainer?.querySelector('img');
 
-  const qrBoxSize = 248;
+  const qrBoxSize = 258;
   const qrBoxX = (W - qrBoxSize) / 2;
   const qrBoxY = (H * 0.868) - (qrBoxSize / 2);
 

@@ -592,6 +592,41 @@ function setupBarcodeScanner() {
     await verifyTicketCode(rawVal);
     if (input) input.value = '';
   });
+
+  // فحص باركود من صورة محفوظة أو لقطة شاشة
+  const scanFileBtn = document.getElementById('btn-scan-image-file');
+  const scanFileInput = document.getElementById('scanner-file-input');
+
+  scanFileBtn?.addEventListener('click', () => {
+    scanFileInput?.click();
+  });
+
+  scanFileInput?.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (typeof Html5Qrcode === 'undefined') {
+      showToast.error('تعذر تحميل مكتبة قراءة الباركود.', 'خطأ');
+      return;
+    }
+
+    try {
+      await stopCameraScanner();
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode("qr-reader", {
+          verbose: false,
+          useBarCodeDetectorIfSupported: false
+        });
+      }
+      const decodedText = await html5QrScanner.scanFile(file, false);
+      await verifyTicketCode(decodedText);
+    } catch (err) {
+      console.warn('Scan file error:', err);
+      showToast.warning('لم يتم العثور على باركود واضح في الصورة. تأكد من وضوح المربع الأبيض حول الباركود.', 'تعذر القراءة');
+    } finally {
+      scanFileInput.value = '';
+    }
+  });
 }
 
 // استخراج معرف الدعوة من رابط URL أو كود خام
@@ -639,14 +674,21 @@ async function startCameraScanner() {
 
   try {
     if (!html5QrScanner) {
-      html5QrScanner = new Html5Qrcode("qr-reader", { verbose: false });
+      html5QrScanner = new Html5Qrcode("qr-reader", {
+        verbose: false,
+        useBarCodeDetectorIfSupported: false
+      });
     }
 
     const scanConfig = {
-      fps: 20,
-      aspectRatio: 1.0,
+      fps: 15,
+      qrbox: (viewfinderWidth, viewfinderHeight) => {
+        const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.78);
+        return { width: Math.max(180, edge), height: Math.max(180, edge) };
+      },
+      disableFlip: false,
       experimentalFeatures: {
-        useBarCodeDetectorIfSupported: true
+        useBarCodeDetectorIfSupported: false
       }
     };
 
@@ -660,16 +702,21 @@ async function startCameraScanner() {
       // فحص مستمر للفريمات
     };
 
-    // المحاولة 1: الكاميرا الخلفية القياسية (environment)
+    // المحاولة 1: الكاميرا الخلفية بدقة واضحة بدون تقييد aspectRatio
     try {
-      await html5QrScanner.start({ facingMode: "environment" }, scanConfig, onSuccess, onError);
+      await html5QrScanner.start(
+        { facingMode: "environment" },
+        scanConfig,
+        onSuccess,
+        onError
+      );
     } catch (envErr) {
       console.warn('Environment camera failed, trying available cameras list:', envErr);
       // المحاولة 2: جلب قائمة الكاميرات واختيار الكاميرا المتاحة
       const devices = await Html5Qrcode.getCameras();
       if (devices && devices.length > 0) {
-        const selectedCam = devices[devices.length - 1].id; // الكاميرا الخلفية غالباً تكون الأخيرة
-        await html5QrScanner.start(selectedCam, scanConfig, onSuccess, onError);
+        const backCam = devices.find(d => /back|rear|environment/i.test(d.label || '')) || devices[devices.length - 1];
+        await html5QrScanner.start(backCam.id, scanConfig, onSuccess, onError);
       } else {
         throw new Error('لا توجد أي كاميرا متوفرة في هذا الجهاز.');
       }

@@ -77,8 +77,13 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <!-- مكتبة عميل Supabase الرسمية -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- مكتبة فحص وقراءة الباركود بالكاميرا (Html5-QRCode) -->
+  <!-- مكتبة فحص وقراءة الباركود بالكاميرا (Html5-QRCode) مع بديل سحابي -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    if (typeof Html5Qrcode === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
+    }
+  </script>
 
   <!-- التنسيقات العصرية والوضع الليلي -->
   <link rel="stylesheet" href="assets/css/system.css">
@@ -449,11 +454,17 @@
           <div id="scanner-laser" class="scanner-laser-line hidden"></div>
         </div>
 
-        <div class="flex items-center justify-center gap-2 pt-1">
-          <button id="btn-start-camera" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-md shadow-indigo-600/20">
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button id="btn-start-camera" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-md shadow-indigo-600/20 cursor-pointer">
             <i class="fa-solid fa-camera text-sm"></i>
             <span id="btn-camera-text">تشغيل الكاميرا للمسح</span>
           </button>
+
+          <button type="button" id="btn-scan-image-file" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-regular fa-image text-sm"></i>
+            <span>فحص من صورة</span>
+          </button>
+          <input type="file" id="scanner-file-input" accept="image/*" class="hidden">
         </div>
       </div>
 
@@ -486,9 +497,9 @@
   </footer>
 
   <!-- ملفات الجافاسكربت -->
-  <script src="assets/js/notifications.js?v=5.1"></script>
-  <script src="assets/js/supabaseClient.js?v=5.1"></script>
-  <script src="assets/js/store.js?v=5.1"></script>
-  <script src="assets/js/admin.js?v=5.1"></script>
+  <script src="assets/js/notifications.js?v=5.2"></script>
+  <script src="assets/js/supabaseClient.js?v=5.2"></script>
+  <script src="assets/js/store.js?v=5.2"></script>
+  <script src="assets/js/admin.js?v=5.2"></script>
 </body>
 </html>

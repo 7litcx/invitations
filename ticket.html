@@ -136,7 +136,7 @@
       top: 86.8%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 21.5%;
+      width: 22.5%;
       aspect-ratio: 1 / 1;
       display: flex;
       align-items: center;
@@ -146,6 +146,7 @@
       border-radius: 10px;
       border: 1.5px solid rgba(142, 84, 91, 0.35);
       box-shadow: 0 2px 10px rgba(126, 68, 75, 0.16);
+      cursor: pointer;
       z-index: 10;
     }
 
@@ -255,8 +256,8 @@
         <!-- اسم المدعو داخل الإطار المخصص -->
         <div id="ticket-guest-name" class="guest-template-box-text"></div>
 
-        <!-- باركود QR في المربع المخصص -->
-        <div class="qr-scanner-box">
+        <!-- باركود QR في المربع المخصص (اضغط للتكبير عند المسح) -->
+        <div id="btn-zoom-qr" class="qr-scanner-box" title="اضغط لتكبير الباركود عند المسح">
           <div id="ticket-qrcode-container"></div>
         </div>
 
@@ -323,10 +324,24 @@
     </strong>
   </footer>
 
+  <!-- نافذة تكبير الباركود للمسح الفوري عند البوابة -->
+  <div id="qr-zoom-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between text-slate-800">
+        <span class="text-xs font-extrabold">باركود الدخول</span>
+        <button id="close-qr-zoom-modal" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="qr-zoom-container" class="w-60 h-60 mx-auto bg-white p-2 rounded-2xl border border-slate-200 flex items-center justify-center [&>img]:w-full [&>img]:h-full [&>img]:object-contain"></div>
+      <p id="qr-zoom-code" class="text-xs font-mono font-bold text-slate-600"></p>
+    </div>
+  </div>
+
   <!-- ملفات السكربت -->
-  <script src="assets/js/notifications.js?v=5.1"></script>
-  <script src="assets/js/supabaseClient.js?v=5.1"></script>
-  <script src="assets/js/store.js?v=5.1"></script>
-  <script src="assets/js/ticket.js?v=5.1"></script>
+  <script src="assets/js/notifications.js?v=5.2"></script>
+  <script src="assets/js/supabaseClient.js?v=5.2"></script>
+  <script src="assets/js/store.js?v=5.2"></script>
+  <script src="assets/js/ticket.js?v=5.2"></script>
 </body>
 </html>
