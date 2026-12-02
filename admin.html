@@ -77,13 +77,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <!-- مكتبة عميل Supabase الرسمية -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- مكتبة فحص وقراءة الباركود بالكاميرا (Html5-QRCode) مع بديل سحابي -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <script>
-    if (typeof Html5Qrcode === 'undefined') {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>');
-    }
-  </script>
+  <!-- مكتبة فحص وقراءة الباركود محلياً (jsQR) بدون الاعتماد على خوادم خارجية -->
+  <script src="assets/js/jsqr.min.js?v=5.3"></script>
 
   <!-- التنسيقات العصرية والوضع الليلي -->
   <link rel="stylesheet" href="assets/css/system.css">
@@ -449,8 +444,11 @@
 
       <!-- إطار الكاميرا التفاعلي -->
       <div class="space-y-2">
-        <div class="scanner-viewport-wrapper relative">
-          <div id="qr-reader" class="w-full"></div>
+        <div class="scanner-viewport-wrapper relative flex items-center justify-center">
+          <video id="qr-video" autoplay playsinline muted class="w-full h-[320px] object-cover rounded-2xl bg-slate-950"></video>
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-52 h-52 sm:w-56 sm:h-56 rounded-2xl border-2 border-emerald-400/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.38)]"></div>
+          </div>
           <div id="scanner-laser" class="scanner-laser-line hidden"></div>
         </div>
 
@@ -497,9 +495,9 @@
   </footer>
 
   <!-- ملفات الجافاسكربت -->
-  <script src="assets/js/notifications.js?v=5.2"></script>
-  <script src="assets/js/supabaseClient.js?v=5.2"></script>
-  <script src="assets/js/store.js?v=5.2"></script>
-  <script src="assets/js/admin.js?v=5.2"></script>
+  <script src="assets/js/notifications.js?v=5.3"></script>
+  <script src="assets/js/supabaseClient.js?v=5.3"></script>
+  <script src="assets/js/store.js?v=5.3"></script>
+  <script src="assets/js/admin.js?v=5.3"></script>
 </body>
 </html>

@@ -539,11 +539,115 @@ function escapeHtml(str) {
 }
 
 // ----------------------------------------------------------------
-// 6. نظام فحص وقراءة الباركود والتحقق من التذاكر
+// 6. نظام فحص وقراءة الباركود والتحقق من التذاكر (jsQR + BarcodeDetector)
 // ----------------------------------------------------------------
 
-let html5QrScanner = null;
+let activeMediaStream = null;
+let scannerTimerId = null;
 let isScannerRunning = false;
+let isScanningFrame = false;
+let nativeBarcodeDetector = null;
+let scanOffscreenCanvas = null;
+let scanOffscreenCtx = null;
+
+function getScanCanvasContext() {
+  if (!scanOffscreenCanvas) {
+    scanOffscreenCanvas = document.createElement('canvas');
+    scanOffscreenCtx = scanOffscreenCanvas.getContext('2d', { willReadFrequently: true });
+  }
+  return { canvas: scanOffscreenCanvas, ctx: scanOffscreenCtx };
+}
+
+function getNativeBarcodeDetector() {
+  if (nativeBarcodeDetector !== null) return nativeBarcodeDetector || null;
+  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+    try {
+      nativeBarcodeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      return nativeBarcodeDetector;
+    } catch (e) {
+      nativeBarcodeDetector = false;
+    }
+  } else {
+    nativeBarcodeDetector = false;
+  }
+  return null;
+}
+
+function tryJsQRFromSource(source, sx, sy, sw, sh, targetMaxDim = 820) {
+  if (typeof jsQR === 'undefined' || !sw || !sh) return null;
+  const { canvas, ctx } = getScanCanvasContext();
+  if (!ctx) return null;
+
+  const scale = Math.min(1, targetMaxDim / Math.max(sw, sh));
+  const dw = Math.max(1, Math.round(sw * scale));
+  const dh = Math.max(1, Math.round(sh * scale));
+  canvas.width = dw;
+  canvas.height = dh;
+
+  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
+  const imgData = ctx.getImageData(0, 0, dw, dh);
+  const result = jsQR(imgData.data, dw, dh, { inversionAttempts: 'attemptBoth' });
+  return result && result.data ? result.data : null;
+}
+
+async function decodeQRFromVideo(videoEl) {
+  const vw = videoEl.videoWidth;
+  const vh = videoEl.videoHeight;
+  if (!vw || !vh) return null;
+
+  // المحاولة 1: قارئ المتصفح المدمج BarcodeDetector (إن توفر)
+  const detector = getNativeBarcodeDetector();
+  if (detector) {
+    try {
+      const codes = await detector.detect(videoEl);
+      if (codes && codes.length > 0 && codes[0].rawValue) {
+        return codes[0].rawValue;
+      }
+    } catch {}
+  }
+
+  // المحاولة 2: فحص مربع التصويب في المنتصف بدقة الكاميرا الكاملة (ممتاز للبطاقات الصغيرة والبعيدة)
+  const cropSide = Math.floor(Math.min(vw, vh) * 0.62);
+  const cropX = Math.floor((vw - cropSide) / 2);
+  const cropY = Math.floor((vh - cropSide) / 2);
+  const centerHit = tryJsQRFromSource(videoEl, cropX, cropY, cropSide, cropSide, 760);
+  if (centerHit) return centerHit;
+
+  // المحاولة 3: فحص الإطار الكامل
+  return tryJsQRFromSource(videoEl, 0, 0, vw, vh, 860);
+}
+
+async function decodeQRFromImageElement(img) {
+  const nw = img.naturalWidth || img.width;
+  const nh = img.naturalHeight || img.height;
+  if (!nw || !nh) return null;
+
+  const detector = getNativeBarcodeDetector();
+  if (detector) {
+    try {
+      const codes = await detector.detect(img);
+      if (codes && codes.length > 0 && codes[0].rawValue) {
+        return codes[0].rawValue;
+      }
+    } catch {}
+  }
+
+  // المحاولة 1: كامل الصورة
+  const fullHit = tryJsQRFromSource(img, 0, 0, nw, nh, 1200);
+  if (fullHit) return fullHit;
+
+  // المحاولة 2: إذا كانت صورة بطاقة طويلة، نفحص منطقة الباركود السفلية بدقة عالية
+  if (nh > nw * 1.2) {
+    const cx = Math.floor(nw * 0.22);
+    const cy = Math.floor(nh * 0.72);
+    const cw = Math.floor(nw * 0.56);
+    const ch = Math.floor(nh * 0.26);
+    const cropHit = tryJsQRFromSource(img, cx, cy, cw, ch, 900);
+    if (cropHit) return cropHit;
+  }
+
+  return null;
+}
 
 function setupBarcodeScanner() {
   const modal = document.getElementById('scanner-modal');
@@ -557,10 +661,9 @@ function setupBarcodeScanner() {
   const openModal = async () => {
     modal.classList.remove('hidden');
     clearScanResult();
-    // تشغيل الكاميرا تلقائياً بمجرد فتح النافذة لتوفير جهد الضغط
     setTimeout(() => {
       startCameraScanner();
-    }, 250);
+    }, 150);
   };
 
   const closeModal = async () => {
@@ -605,24 +708,26 @@ function setupBarcodeScanner() {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
 
-    if (typeof Html5Qrcode === 'undefined') {
-      showToast.error('تعذر تحميل مكتبة قراءة الباركود.', 'خطأ');
-      return;
-    }
-
     try {
       await stopCameraScanner();
-      if (!html5QrScanner) {
-        html5QrScanner = new Html5Qrcode("qr-reader", {
-          verbose: false,
-          useBarCodeDetectorIfSupported: false
-        });
+      const imgUrl = URL.createObjectURL(file);
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('تعذر تحميل الصورة'));
+        el.src = imgUrl;
+      });
+      const decodedText = await decodeQRFromImageElement(img);
+      URL.revokeObjectURL(imgUrl);
+
+      if (decodedText) {
+        await verifyTicketCode(decodedText);
+      } else {
+        showToast.warning('لم يتم العثور على باركود واضح في الصورة. جرّب التقاط لقطة أوضح للباركود.', 'تعذر القراءة');
       }
-      const decodedText = await html5QrScanner.scanFile(file, false);
-      await verifyTicketCode(decodedText);
     } catch (err) {
       console.warn('Scan file error:', err);
-      showToast.warning('لم يتم العثور على باركود واضح في الصورة. تأكد من وضوح المربع الأبيض حول الباركود.', 'تعذر القراءة');
+      showToast.warning('تعذر قراءة الصورة المختارة.', 'تنبيه');
     } finally {
       scanFileInput.value = '';
     }
@@ -634,7 +739,7 @@ function extractTicketId(scannedText) {
   if (!scannedText) return '';
   const trimmed = String(scannedText).trim();
 
-  // إذا كان الرابط كاملاً مثلاً https://site.com/ticket.html?id=INV-000001
+  // إذا كان الرابط كاملاً مثلاً https://site.com/?id=INV-000001 أو ticket.html?id=INV-000001
   if (trimmed.includes('id=')) {
     try {
       const parsedUrl = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
@@ -656,97 +761,105 @@ function extractTicketId(scannedText) {
   return trimmed;
 }
 
-// بدء مسح الكاميرا بمرونة ودعم لجميع أنواع الكاميرات والمتصفحات
+// بدء مسح الكاميرا المباشر بدقة عالية عبر jsQR + BarcodeDetector
 async function startCameraScanner() {
+  const videoEl = document.getElementById('qr-video');
   const laserEl = document.getElementById('scanner-laser');
   const cameraBtnText = document.getElementById('btn-camera-text');
 
-  if (typeof Html5Qrcode === 'undefined') {
-    showToast.error('تعذر تحميل مكتبة فحص الباركود، يرجى إعادة تحديث الصفحة أو إدخال رقم الدعوة يدوياً.', 'خطأ في الكاميرا');
-    return;
-  }
+  if (!videoEl) return;
+  if (isScannerRunning) return;
 
-  if (isScannerRunning) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast.error('المتصفح لا يدعم فتح الكاميرا على هذا الرابط. تأكد من فتح الموقع عبر HTTPS أو استخدم زر "فحص من صورة".', 'إذن الكاميرا');
     return;
   }
 
   if (cameraBtnText) cameraBtnText.textContent = 'جارٍ فتح الكاميرا...';
 
   try {
-    if (!html5QrScanner) {
-      html5QrScanner = new Html5Qrcode("qr-reader", {
-        verbose: false,
-        useBarCodeDetectorIfSupported: false
-      });
-    }
-
-    const scanConfig = {
-      fps: 15,
-      qrbox: (viewfinderWidth, viewfinderHeight) => {
-        const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.78);
-        return { width: Math.max(180, edge), height: Math.max(180, edge) };
-      },
-      disableFlip: false,
-      experimentalFeatures: {
-        useBarCodeDetectorIfSupported: false
-      }
-    };
-
-    const onSuccess = async (decodedText) => {
-      laserEl?.classList.add('hidden');
-      await stopCameraScanner();
-      await verifyTicketCode(decodedText);
-    };
-
-    const onError = () => {
-      // فحص مستمر للفريمات
-    };
-
-    // المحاولة 1: الكاميرا الخلفية بدقة واضحة بدون تقييد aspectRatio
+    let stream = null;
     try {
-      await html5QrScanner.start(
-        { facingMode: "environment" },
-        scanConfig,
-        onSuccess,
-        onError
-      );
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        },
+        audio: false
+      });
     } catch (envErr) {
-      console.warn('Environment camera failed, trying available cameras list:', envErr);
-      // المحاولة 2: جلب قائمة الكاميرات واختيار الكاميرا المتاحة
-      const devices = await Html5Qrcode.getCameras();
-      if (devices && devices.length > 0) {
-        const backCam = devices.find(d => /back|rear|environment/i.test(d.label || '')) || devices[devices.length - 1];
-        await html5QrScanner.start(backCam.id, scanConfig, onSuccess, onError);
-      } else {
-        throw new Error('لا توجد أي كاميرا متوفرة في هذا الجهاز.');
-      }
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     }
+
+    activeMediaStream = stream;
+    videoEl.srcObject = stream;
+    videoEl.setAttribute('playsinline', 'true');
+    videoEl.muted = true;
+    await videoEl.play();
+
+    // تفعيل التركيز التلقائي المستمر إذا دعمه الجهاز
+    try {
+      const track = stream.getVideoTracks()[0];
+      const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+      if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    } catch {}
 
     isScannerRunning = true;
+    isScanningFrame = false;
     laserEl?.classList.remove('hidden');
     if (cameraBtnText) cameraBtnText.textContent = 'إيقاف تشغيل الكاميرا';
+
+    scannerTimerId = setInterval(async () => {
+      if (!isScannerRunning || isScanningFrame) return;
+      if (videoEl.readyState < 2 || !videoEl.videoWidth) return;
+
+      isScanningFrame = true;
+      try {
+        const decoded = await decodeQRFromVideo(videoEl);
+        if (decoded && isScannerRunning) {
+          await stopCameraScanner();
+          await verifyTicketCode(decoded);
+        }
+      } catch (scanErr) {
+        // تجاهل أخطاء الإطار الفردي
+      } finally {
+        isScanningFrame = false;
+      }
+    }, 110);
   } catch (err) {
     console.error('Camera start error:', err);
-    isScannerRunning = false;
-    laserEl?.classList.add('hidden');
-    if (cameraBtnText) cameraBtnText.textContent = 'تشغيل الكاميرا للمسح';
-    showToast.error('تعذر تشغيل الكاميرا. يرجى التأكد من السماح بصلاحية الكاميرا للمتصفح، أو التحقق بإدخال رقم الدعوة.', 'إذن الكاميرا');
+    await stopCameraScanner();
+    showToast.error('تعذر تشغيل الكاميرا. تأكد من منح صلاحية الكاميرا للمتصفح أو استخدم زر "فحص من صورة".', 'إذن الكاميرا');
   }
 }
 
-// إيقاف مسح الكاميرا
+// إيقاف مسح الكاميرا وتنظيف المسارات
 async function stopCameraScanner() {
+  const videoEl = document.getElementById('qr-video');
   const laserEl = document.getElementById('scanner-laser');
   const cameraBtnText = document.getElementById('btn-camera-text');
 
-  if (html5QrScanner && isScannerRunning) {
-    try {
-      await html5QrScanner.stop();
-    } catch (e) {
-      console.warn('Error stopping scanner:', e);
-    }
-    isScannerRunning = false;
+  if (scannerTimerId) {
+    clearInterval(scannerTimerId);
+    scannerTimerId = null;
   }
+
+  if (activeMediaStream) {
+    try {
+      activeMediaStream.getTracks().forEach(track => track.stop());
+    } catch {}
+    activeMediaStream = null;
+  }
+
+  if (videoEl) {
+    videoEl.srcObject = null;
+  }
+
+  isScannerRunning = false;
+  isScanningFrame = false;
   laserEl?.classList.add('hidden');
   if (cameraBtnText) cameraBtnText.textContent = 'تشغيل الكاميرا للمسح';
 }
